@@ -14,4 +14,13 @@ describe("App routing", () => {
 
     expect(matches.at(-1)?.routeId).not.toBe(rootRouteId);
   });
+
+  it("matches token links with both blockchain and contract address", () => {
+    const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
+    const address = "0x1f9840a85d5af5bf1d1762f925bdaddc4201f984";
+    const matches = router.matchRoutes(`/token/ethereum/${address}`);
+
+    expect(matches.at(-1)?.routeId).toBe("/token/$chain/$address");
+    expect(matches.at(-1)?.params).toMatchObject({ chain: "ethereum", address });
+  });
 });

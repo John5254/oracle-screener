@@ -15,6 +15,7 @@ import { Route as ExplorerRouteImport } from './routes/explorer'
 import { Route as ProjectsRouteImport } from './routes/projects'
 import { Route as ScreenerRouteImport } from './routes/screener'
 import { Route as SubmitRouteImport } from './routes/submit'
+import { Route as TokenChainAddressRouteImport } from './routes/token.$chain.$address'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -46,6 +47,11 @@ const SubmitRoute = SubmitRouteImport.update({
   path: '/submit',
   getParentRoute: () => rootRouteImport,
 } as any)
+const TokenChainAddressRoute = TokenChainAddressRouteImport.update({
+  id: '/token/$chain/$address',
+  path: '/token/$chain/$address',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -54,6 +60,7 @@ export interface FileRoutesByFullPath {
   '/projects': typeof ProjectsRoute
   '/screener': typeof ScreenerRoute
   '/submit': typeof SubmitRoute
+  '/token/$chain/$address': typeof TokenChainAddressRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -62,6 +69,7 @@ export interface FileRoutesByTo {
   '/projects': typeof ProjectsRoute
   '/screener': typeof ScreenerRoute
   '/submit': typeof SubmitRoute
+  '/token/$chain/$address': typeof TokenChainAddressRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -71,13 +79,27 @@ export interface FileRoutesById {
   '/projects': typeof ProjectsRoute
   '/screener': typeof ScreenerRoute
   '/submit': typeof SubmitRoute
+  '/token/$chain/$address': typeof TokenChainAddressRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    '/' | '/about' | '/explorer' | '/projects' | '/screener' | '/submit'
+    | '/'
+    | '/about'
+    | '/explorer'
+    | '/projects'
+    | '/screener'
+    | '/submit'
+    | '/token/$chain/$address'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/about' | '/explorer' | '/projects' | '/screener' | '/submit'
+  to:
+    | '/'
+    | '/about'
+    | '/explorer'
+    | '/projects'
+    | '/screener'
+    | '/submit'
+    | '/token/$chain/$address'
   id:
     | '__root__'
     | '/'
@@ -86,6 +108,7 @@ export interface FileRouteTypes {
     | '/projects'
     | '/screener'
     | '/submit'
+    | '/token/$chain/$address'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -95,6 +118,7 @@ export interface RootRouteChildren {
   ProjectsRoute: typeof ProjectsRoute
   ScreenerRoute: typeof ScreenerRoute
   SubmitRoute: typeof SubmitRoute
+  TokenChainAddressRoute: typeof TokenChainAddressRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -141,6 +165,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SubmitRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/token/$chain/$address': {
+      id: '/token/$chain/$address'
+      path: '/token/$chain/$address'
+      fullPath: '/token/$chain/$address'
+      preLoaderRoute: typeof TokenChainAddressRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -151,6 +182,7 @@ const rootRouteChildren: RootRouteChildren = {
   ProjectsRoute: ProjectsRoute,
   ScreenerRoute: ScreenerRoute,
   SubmitRoute: SubmitRoute,
+  TokenChainAddressRoute: TokenChainAddressRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

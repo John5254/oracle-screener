@@ -28,3 +28,6 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Application structure
+- Keep token detail at `/token/$chain/$address` as a leaf route: existing market and directory links use both network and contract to identify a token.

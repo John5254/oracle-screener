@@ -57,38 +57,38 @@ function Screener() {
       return next;
     } });
 
-  const sorter = SORTS[sort] ?? SORTS["volume"]!;
+  const sorter = SORTS[sort] ?? { get: (p: Pair) => p.volume?.h24 ?? 0 };
   const rows = (query.data ?? [])
     .filter((p) => !chain || p.chainId === chain)
     .filter((p) => {
       const c = p.priceChange?.h24 ?? 0;
       return move === "up" ? c > 0 : move === "down" ? c < 0 : move === "big" ? Math.abs(c) >= 10 : true;
     })
-    .sort((a, b) => sorter!.get(b) - sorter!.get(a));
+    .sort((a, b) => sorter.get(b) - sorter.get(a));
 
   return (
     <div className="mx-auto max-w-7xl">
       <PageHeader title="Market Screener" subtitle="Search by token name, symbol or contract address. Results come live from the DexScreener public API (up to 30 pairs per search)." />
       <form
-        onSubmit={(e) => { e.preventDefault(); set({ q: draft.trim() || undefined }); }}
+        onSubmit={(e) => { e.preventDefault(); set({ q: draft.trim() }); }}
         className="mb-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_repeat(3,minmax(0,1fr))_auto]"
       >
         <label className="sr-only" htmlFor="sc-q">Search</label>
         <input id="sc-q" value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Name, symbol or contract address" className={inputCls} />
         <label className="sr-only" htmlFor="sc-chain">Blockchain</label>
-        <select id="sc-chain" value={chain} onChange={(e) => set({ chain: e.target.value || undefined })} className={inputCls}>
+        <select id="sc-chain" value={chain} onChange={(e) => set({ chain: e.target.value })} className={inputCls}>
           <option value="">All chains</option>
           {CHAINS.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
         </select>
         <label className="sr-only" htmlFor="sc-move">24H movement</label>
-        <select id="sc-move" value={move} onChange={(e) => set({ move: e.target.value === "all" ? undefined : e.target.value })} className={inputCls}>
+        <select id="sc-move" value={move} onChange={(e) => set({ move: e.target.value === "all" ? "" : e.target.value })} className={inputCls}>
           <option value="all">Any 24H move</option>
           <option value="up">Gainers</option>
           <option value="down">Losers</option>
           <option value="big">Moved ±10% or more</option>
         </select>
         <label className="sr-only" htmlFor="sc-sort">Sort by</label>
-        <select id="sc-sort" value={sort} onChange={(e) => set({ sort: e.target.value === "volume" ? undefined : e.target.value })} className={inputCls}>
+        <select id="sc-sort" value={sort} onChange={(e) => set({ sort: e.target.value === "volume" ? "" : e.target.value })} className={inputCls}>
           {Object.entries(SORTS).map(([k, v]) => <option key={k} value={k}>Sort: {v.label}</option>)}
         </select>
         <button type="submit" className="h-9 rounded-sm bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90">Search</button>
