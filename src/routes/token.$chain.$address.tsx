@@ -30,37 +30,37 @@ function TokenDetail() {
 
   if (!valid) return <EmptyState label="Invalid token address or network." />;
 
-  return <div className="mx-auto max-w-7xl">
-    <Link to="/explorer" className="mb-5 inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-primary"><ArrowLeft className="h-3 w-3" /> Token Explorer</Link>
+  return <div className="mx-auto max-w-[1440px]">
+    <Link to="/explorer" className="mb-6 inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground transition-colors hover:text-primary-hover"><ArrowLeft className="h-3.5 w-3.5" /> Token Explorer</Link>
     {query.isPending ? <LoadingState /> : query.isError ? <ErrorState onRetry={() => void query.refetch()} /> : !pair ? <EmptyState label="No market information is available for this token on this network." /> : <>
-      <div className="mb-6 flex flex-col justify-between gap-5 sm:flex-row sm:items-start">
+      <div className="mb-6 grid gap-6 border-b border-border pb-7 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start">
         <div className="min-w-0">
-          <div className="flex items-center gap-3">
-            <TokenIcon src={pair.info?.imageUrl} symbol={pair.baseToken.symbol} size="h-12 w-12" />
-            <div className="min-w-0"><h1 className="break-words text-xl font-semibold">{pair.baseToken.name} <span className="text-sm text-muted-foreground">{pair.baseToken.symbol}</span></h1><p className="mt-1 text-xs text-muted-foreground">{chainName(chain)} · No ONS verification recorded</p></div>
+          <div className="flex items-center gap-4">
+            <TokenIcon src={pair.info?.imageUrl} symbol={pair.baseToken.symbol} size="h-14 w-14" />
+            <div className="min-w-0"><p className="mb-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-primary-hover">Token intelligence</p><h1 className="break-words text-2xl font-semibold tracking-[-0.035em]">{pair.baseToken.name} <span className="text-sm font-medium text-muted-foreground">{pair.baseToken.symbol}</span></h1><p className="mt-1.5 text-xs text-muted-foreground">{chainName(chain)} · No ONS verification recorded</p></div>
           </div>
-          <div className="mt-3 flex items-start gap-2"><span className="break-all font-mono text-xs text-muted-foreground">{address}</span><Button variant="ghost" size="icon" className="h-6 w-6 shrink-0" onClick={() => void copy()} title="Copy contract address" aria-label="Copy contract address">{copied ? <Check /> : <Copy />}</Button></div>
+          <div className="mt-4 flex max-w-2xl items-start gap-2 rounded-md border border-border bg-card px-3 py-2.5"><span className="min-w-0 break-all font-mono text-[11px] leading-5 text-muted-foreground">{address}</span><Button variant="ghost" size="icon" className="-mr-1 -mt-1 h-7 w-7 shrink-0" onClick={() => void copy()} title="Copy contract address" aria-label="Copy contract address">{copied ? <Check className="text-up" /> : <Copy />}</Button></div>
         </div>
-        <div className="sm:text-right"><div className="font-mono text-2xl font-medium">{fmtPrice(priceOf(pair))}</div><div className="mt-1 text-sm"><Change value={pair.priceChange?.h24} /> <span className="text-xs text-muted-foreground">24H</span></div><div className="mt-2"><LiveTag /></div></div>
+        <div className="sm:pt-2 sm:text-right"><div className="font-mono text-3xl font-medium tracking-tight">{fmtPrice(priceOf(pair))}</div><div className="mt-2 text-sm"><Change value={pair.priceChange?.h24} /> <span className="ml-1 text-xs text-muted-foreground">24H</span></div><div className="mt-3"><LiveTag /></div></div>
       </div>
-      <dl className="mb-5 grid grid-cols-2 divide-x divide-border border-y border-border lg:grid-cols-4">
-        {[["Liquidity", fmtUsd(pair.liquidity?.usd)], ["24H Volume", fmtUsd(pair.volume?.h24)], ["Market Cap", fmtUsd(pair.marketCap)], ["Fully Diluted Value", fmtUsd(pair.fdv)]].map(([label, value]) => <div key={label} className="min-w-0 px-4 py-4"><dt className="text-[11px] uppercase tracking-wider text-muted-foreground">{label}</dt><dd className="mt-1 font-mono text-lg">{value}</dd></div>)}
+      <dl className="mb-6 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-border bg-border lg:grid-cols-4">
+        {[["Liquidity", fmtUsd(pair.liquidity?.usd)], ["24H Volume", fmtUsd(pair.volume?.h24)], ["Market Cap", fmtUsd(pair.marketCap)], ["Fully Diluted Value", fmtUsd(pair.fdv)]].map(([label, value]) => <div key={label} className="min-w-0 bg-card p-4 sm:p-5"><dt className="text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">{label}</dt><dd className="mt-2 truncate font-mono text-lg font-medium sm:text-xl">{value}</dd></div>)}
       </dl>
-      <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_300px]">
-        <Panel title="Price chart" action={<a href={`https://dexscreener.com/${encodeURIComponent(chain)}/${encodeURIComponent(pair.pairAddress)}`} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 text-xs text-primary">DexScreener <ExternalLink className="h-3 w-3" /></a>}>
-          {chartOpen ? <iframe title={`${pair.baseToken.symbol} live DexScreener chart`} src={`https://dexscreener.com/${encodeURIComponent(chain)}/${encodeURIComponent(pair.pairAddress)}?embed=1&theme=dark&trades=0&info=0`} className="h-[480px] w-full border-0" loading="lazy" sandbox="allow-scripts allow-same-origin allow-popups" /> : <div className="flex h-80 flex-col items-center justify-center gap-3 px-5 text-center"><LineChart className="h-8 w-8 text-muted-foreground" /><p className="text-sm font-medium">Live price history on DexScreener</p><p className="max-w-sm text-xs text-muted-foreground">Historical candles are not included in the public API. Load the provider's chart to view them.</p><Button variant="outline" size="sm" onClick={() => setChartOpen(true)}>Load external chart <ExternalLink /></Button></div>}
+      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
+        <Panel title="Price chart" action={<a href={`https://dexscreener.com/${encodeURIComponent(chain)}/${encodeURIComponent(pair.pairAddress)}`} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 text-xs font-semibold text-primary-hover hover:text-foreground">DexScreener <ExternalLink className="h-3 w-3" /></a>}>
+          {chartOpen ? <iframe title={`${pair.baseToken.symbol} live DexScreener chart`} src={`https://dexscreener.com/${encodeURIComponent(chain)}/${encodeURIComponent(pair.pairAddress)}?embed=1&theme=dark&trades=0&info=0`} className="h-[380px] w-full border-0 sm:h-[480px]" loading="lazy" sandbox="allow-scripts allow-same-origin allow-popups" /> : <div className="flex h-80 flex-col items-center justify-center gap-3 px-5 text-center"><div className="mb-2 grid h-12 w-12 place-items-center rounded-lg border border-primary/25 bg-primary/10"><LineChart className="h-6 w-6 text-primary-hover" /></div><p className="text-sm font-semibold">Live price history on DexScreener</p><p className="max-w-sm text-xs leading-5 text-muted-foreground">Historical candles are not included in the public API. Load the provider's chart to view them.</p><Button variant="outline" size="sm" className="mt-2" onClick={() => setChartOpen(true)}>Load external chart <ExternalLink /></Button></div>}
         </Panel>
-        <Panel title="Trading information"><dl className="space-y-4 p-4 text-sm">
-          <div><dt className="mb-1 text-xs text-muted-foreground">Trading pair</dt><dd>{pair.baseToken.symbol} / {pair.quoteToken.symbol}</dd></div>
-          <div><dt className="mb-1 text-xs text-muted-foreground">Exchange</dt><dd className="capitalize">{pair.dexId}</dd></div>
-          <div><dt className="mb-1 text-xs text-muted-foreground">Pair address</dt><dd className="break-all font-mono text-xs">{pair.pairAddress}</dd></div>
-          <div className="flex justify-between"><dt className="text-muted-foreground">24H buys</dt><dd className="font-mono text-up">{pair.txns?.h24?.buys.toLocaleString() ?? "—"}</dd></div>
+        <Panel title="Trading information"><dl className="space-y-5 p-5 text-sm">
+          <div><dt className="mb-1.5 text-xs text-muted-foreground">Trading pair</dt><dd className="font-semibold">{pair.baseToken.symbol} / {pair.quoteToken.symbol}</dd></div>
+          <div><dt className="mb-1.5 text-xs text-muted-foreground">Exchange</dt><dd className="capitalize">{pair.dexId}</dd></div>
+          <div><dt className="mb-1.5 text-xs text-muted-foreground">Pair address</dt><dd className="break-all font-mono text-xs leading-5">{pair.pairAddress}</dd></div>
+          <div className="flex justify-between border-t border-border pt-4"><dt className="text-muted-foreground">24H buys</dt><dd className="font-mono text-up">{pair.txns?.h24?.buys.toLocaleString() ?? "—"}</dd></div>
           <div className="flex justify-between"><dt className="text-muted-foreground">24H sells</dt><dd className="font-mono text-down">{pair.txns?.h24?.sells.toLocaleString() ?? "—"}</dd></div>
-          <div className="flex justify-between"><dt className="text-muted-foreground">Pair created</dt><dd className="text-xs">{pair.pairCreatedAt ? new Date(pair.pairCreatedAt).toLocaleDateString("en-US", { timeZone: "UTC" }) : "—"}</dd></div>
+          <div className="flex justify-between gap-3"><dt className="text-muted-foreground">Pair created</dt><dd className="text-right text-xs">{pair.pairCreatedAt ? new Date(pair.pairCreatedAt).toLocaleDateString("en-US", { timeZone: "UTC" }) : "—"}</dd></div>
         </dl></Panel>
       </div>
-      <Panel title="Available trading pairs" className="mt-5"><ul className="divide-y divide-border">{pairs.map((p) => <li key={p.pairAddress}><Button variant="ghost" className="h-auto w-full justify-between rounded-none px-4 py-3 text-xs" onClick={() => { setSelected(p.pairAddress); setChartOpen(false); }}><span className="truncate">{p.baseToken.symbol}/{p.quoteToken.symbol} · {p.dexId}</span><span className="shrink-0 font-mono text-muted-foreground">Liq {fmtUsd(p.liquidity?.usd)}</span></Button></li>)}</ul></Panel>
-      <p className="mt-4 text-xs text-muted-foreground">Market data is provided by DexScreener, not an ONS endorsement. Prices can change quickly and liquidity may be limited.</p>
+      <Panel title="Available trading pairs" className="mt-6"><ul className="divide-y divide-border">{pairs.map((p) => <li key={p.pairAddress}><Button variant="ghost" aria-pressed={pair.pairAddress === p.pairAddress} className="grid h-auto w-full grid-cols-[minmax(0,1fr)_auto] justify-between gap-3 rounded-none px-4 py-4 text-left text-xs sm:px-5" onClick={() => { setSelected(p.pairAddress); setChartOpen(false); }}><span className="min-w-0 truncate">{p.baseToken.symbol}/{p.quoteToken.symbol} · {p.dexId}</span><span className="shrink-0 font-mono text-muted-foreground">Liq {fmtUsd(p.liquidity?.usd)}</span></Button></li>)}</ul></Panel>
+      <p className="mt-5 text-xs leading-5 text-muted-foreground">Market data is provided by DexScreener, not an ONS endorsement. Prices can change quickly and liquidity may be limited.</p>
     </>}
   </div>;
 }
