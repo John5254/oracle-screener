@@ -42,14 +42,14 @@ function Submit() {
   };
   return <div className="mx-auto max-w-6xl">
     <PageHeader title="Submit Project" subtitle="Free submissions. Careful review. No automatic approval." />
-    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
-      <div>
+    <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_280px]">
+      <div className="min-w-0">
         <div className="mb-5 rounded-lg border border-warning/30 bg-warning/5 px-4 py-3.5 text-sm leading-6 text-muted-foreground"><strong className="text-warning">Submission intake is not connected yet.</strong> You can validate your details and download a submission file. Nothing is sent to ONS or stored by this page.</div>
         {ready && <div role="status" className="mb-5 flex gap-3 rounded-lg border border-primary/30 bg-primary/5 p-4 text-sm"><FileCheck2 className="h-5 w-5 shrink-0 text-primary-hover" /><div><p className="font-semibold">Submission file prepared.</p><p className="mt-1 leading-6 text-muted-foreground">Your download contains an Under Review draft. It has not been submitted or approved.</p></div></div>}
         <form onSubmit={onSubmit} noValidate className="rounded-lg border border-border bg-card p-4 sm:p-6" onChange={() => setReady(false)}>
-          <div className="grid gap-5 sm:grid-cols-2">
+          <div className="grid min-w-0 gap-5 sm:grid-cols-2">
             {FIELDS.slice(0, 3).map((f) => <Field key={f.name} {...f} error={errors[f.name]} />)}
-            <div><label htmlFor="sub-chain" className="mb-2 block text-xs font-semibold">Blockchain <span className="text-primary-hover">*</span></label><select id="sub-chain" name="chain" required aria-invalid={Boolean(errors["chain"])} aria-describedby={errors["chain"] ? "error-chain" : undefined} className={inputCls} defaultValue=""><option value="" disabled>Select blockchain</option>{CHAINS.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select><FieldError name="chain" error={errors["chain"]} /></div>
+            <div className="min-w-0"><label htmlFor="sub-chain" className="mb-2 block text-xs font-semibold">Blockchain <span className="text-primary-hover">*</span></label><select id="sub-chain" name="chain" required aria-invalid={Boolean(errors["chain"])} aria-describedby={errors["chain"] ? "error-chain" : undefined} className={inputCls} defaultValue=""><option value="" disabled>Select blockchain</option>{CHAINS.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select><FieldError name="chain" error={errors["chain"]} /></div>
             {FIELDS.slice(3).map((f) => <Field key={f.name} {...f} error={errors[f.name]} />)}
           </div>
           <div className="mt-5"><label htmlFor="sub-description" className="mb-2 block text-xs font-semibold">Project description <span className="text-primary-hover">*</span></label><textarea id="sub-description" name="description" required minLength={40} maxLength={2000} rows={6} placeholder="Describe the project's purpose, utility, team and public resources." aria-invalid={Boolean(errors["description"])} aria-describedby={errors["description"] ? "error-description" : undefined} className={inputCls + " h-auto resize-y py-3 leading-6"} /><p className="mt-1.5 text-xs text-muted-foreground">40–2,000 characters</p><FieldError name="description" error={errors["description"]} /></div>
@@ -62,6 +62,6 @@ function Submit() {
   </div>;
 }
 function Field({ name, label, placeholder, max, optional = false, type = "text", error }: { name: string; label: string; placeholder: string; max: number; optional?: boolean; type?: string; error: string | undefined }) {
-  return <div><label htmlFor={`sub-${name}`} className="mb-2 block text-xs font-semibold">{label} {!optional ? <span className="text-primary-hover">*</span> : <span className="font-normal text-muted-foreground">(optional)</span>}</label><input id={`sub-${name}`} name={name} type={type} placeholder={placeholder} maxLength={max} required={!optional} aria-invalid={Boolean(error)} aria-describedby={error ? `error-${name}` : undefined} className={inputCls} /><FieldError name={name} error={error} /></div>;
+  return <div className="min-w-0"><label htmlFor={`sub-${name}`} className="mb-2 block text-xs font-semibold">{label} {!optional ? <span className="text-primary-hover">*</span> : <span className="font-normal text-muted-foreground">(optional)</span>}</label><input id={`sub-${name}`} name={name} type={type} placeholder={placeholder} maxLength={max} required={!optional} aria-invalid={Boolean(error)} aria-describedby={error ? `error-${name}` : undefined} className={inputCls} /><FieldError name={name} error={error} /></div>;
 }
 function FieldError({ name, error }: { name: string; error: string | undefined }) { return error ? <p id={`error-${name}`} className="mt-1.5 text-xs text-down">{error}</p> : null; }

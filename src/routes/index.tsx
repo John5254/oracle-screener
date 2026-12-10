@@ -27,7 +27,7 @@ function Stat({ label, value, note }: { label: string; value: string; note: stri
   return (
     <div className="min-w-0 bg-card p-4 sm:p-5">
       <div className="text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">{label}</div>
-      <div className="mt-2 truncate font-mono text-xl font-medium tracking-tight text-foreground sm:text-2xl">{value}</div>
+      <div className="mt-2 truncate font-mono text-xl font-medium tracking-normal text-foreground sm:text-2xl">{value}</div>
       <div className="mt-1.5 text-[11px] leading-4 text-muted-foreground">{note}</div>
     </div>
   );
@@ -62,14 +62,14 @@ function Overview() {
   return (
     <div className="mx-auto max-w-[1440px]">
       <PageHeader title="Market Overview" subtitle="Live decentralized exchange activity across chains, alongside projects reviewed by the ONS team.">
-        <form onSubmit={onSearch} className="relative w-full sm:w-80 lg:w-96">
+        <form onSubmit={onSearch} className="relative w-full min-w-0 lg:w-80 xl:w-96">
           <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <label htmlFor="overview-search" className="sr-only">Token search</label>
           <input id="overview-search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Find a token or contract address" className={inputCls + " bg-card pl-10"} />
         </form>
       </PageHeader>
 
-      <div className="space-y-6">
+      <div className="min-w-0 space-y-6">
         <Panel title="Trending snapshot" action={<LiveTag />}>
           {trending.isPending ? <LoadingState /> : trending.isError ? <ErrorState onRetry={() => void trending.refetch()} /> : (
             <div className="grid grid-cols-2 gap-px bg-border lg:grid-cols-4">
@@ -87,12 +87,12 @@ function Overview() {
           )}
         </Panel>
 
-        <div className="grid items-start gap-6 xl:grid-cols-3">
-          <Panel title="Top WETH trading pairs by volume" action={<LiveTag />} className="xl:col-span-2">
+        <div className="grid items-start gap-6 2xl:grid-cols-[minmax(0,2fr)_minmax(280px,1fr)]">
+          <Panel title="Top WETH trading pairs by volume" action={<LiveTag />} className="min-w-0">
             {topPairs.isPending ? <LoadingState /> : topPairs.isError ? <ErrorState onRetry={() => void topPairs.refetch()} /> : <TokenTable pairs={topPairs.data} compact />}
           </Panel>
 
-          <div className="space-y-6">
+          <div className="min-w-0 space-y-6">
             <Panel title="Recently discovered" action={<LiveTag />}>
               {profiles.isPending ? <LoadingState /> : profiles.isError ? <ErrorState onRetry={() => void profiles.refetch()} /> : (
                 <ul className="divide-y divide-border/70">
@@ -133,13 +133,13 @@ function Overview() {
           {SAMPLE_PROJECTS.filter((p) => p.status === "verified").length === 0 ? <EmptyState label="No approved projects yet." /> : (
             <ul className="grid divide-y divide-border/70 md:grid-cols-2 md:divide-y-0">
               {SAMPLE_PROJECTS.filter((p) => p.status !== "rejected").map((p) => (
-                <li key={p.id} className="flex items-center gap-3 border-border/70 px-4 py-4 sm:px-5 md:border-b">
+                <li key={p.id} className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-3 border-border/70 px-4 py-4 sm:px-5 md:border-b">
                   <TokenIcon symbol={p.symbol} size="h-9 w-9" />
                   <div className="min-w-0 flex-1">
                     <div className="truncate text-sm font-semibold">{p.name} <span className="font-normal text-muted-foreground">· {p.symbol}</span></div>
                     <div className="mt-0.5 text-xs text-muted-foreground">{chainName(p.chain)} · {p.category}</div>
                   </div>
-                  <StatusBadge status={p.status} />
+                  <div className="col-start-2"><StatusBadge status={p.status} /></div>
                 </li>
               ))}
             </ul>

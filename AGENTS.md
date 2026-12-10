@@ -31,3 +31,5 @@ use the editor.
 
 ## Application structure
 - Keep token detail at `/token/$chain/$address` as a leaf route: existing market and directory links use both network and contract to identify a token.
+
+- Keep responsive containment in shared page headers, panels and token tables; use zero-minimum grid tracks so long market identifiers never expand the page.

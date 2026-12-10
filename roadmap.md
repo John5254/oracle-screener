@@ -9,7 +9,12 @@
 
 # Institutional interface upgrade
 - [x] Audit existing pages, functionality and wallet references
-- [ ] Apply the new purple visual system and refined typography
-- [ ] Remove wallet controls and prompts without changing application data flows
-- [ ] Improve navigation, cards, tables, filters and content hierarchy
-- [ ] Verify all pages and core interactions on Android-sized and Windows-sized screens
+- [x] Apply the new purple visual system and refined typography
+- [x] Remove wallet controls and prompts without changing application data flows
+- [x] Improve navigation, cards, tables, filters and content hierarchy
+- [x] Verify all pages and core interactions on Android-sized and Windows-sized screens
+
+# Responsive frontend refinement
+- [x] Refine shared headers, navigation, tables and typography without changing data flows
+- [x] Correct page filters, project cards, dashboard columns and chart widths
+- [x] Verify all seven pages at 360, 390, 768, 1024, 1440 and 1920px; menu, live search, sorting, directory filtering and token navigation passed (external chart frame loads; provider candles not verified)

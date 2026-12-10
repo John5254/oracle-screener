@@ -6,10 +6,10 @@ import { STATUS_META } from "@/lib/projects";
 
 export function PageHeader({ title, subtitle, children }: { title: string; subtitle?: string; children?: ReactNode }) {
   return (
-    <div className="mb-7 grid grid-cols-[minmax(0,1fr)_auto] items-end gap-4 border-b border-border pb-6 max-sm:grid-cols-1 sm:flex sm:items-end sm:justify-between">
+    <div className="mb-6 grid min-w-0 grid-cols-1 items-end gap-4 border-b border-border pb-5 lg:grid-cols-[minmax(0,1fr)_auto] lg:gap-6 lg:pb-6">
       <div className="min-w-0">
         <div className="mb-2 h-0.5 w-7 bg-primary" aria-hidden="true" />
-        <h1 className="text-2xl font-semibold tracking-[-0.035em] sm:text-[28px]">{title}</h1>
+        <h1 className="break-words text-2xl font-semibold leading-tight sm:text-[28px]">{title}</h1>
         {subtitle && <p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">{subtitle}</p>}
       </div>
       {children}
@@ -19,10 +19,10 @@ export function PageHeader({ title, subtitle, children }: { title: string; subti
 
 export function Panel({ title, action, children, className }: { title?: string; action?: ReactNode; children: ReactNode; className?: string }) {
   return (
-    <section className={cn("overflow-hidden rounded-lg border border-border bg-card", className)}>
+    <section className={cn("min-w-0 overflow-hidden rounded-lg border border-border bg-card", className)}>
       {title && (
-        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-b border-border px-4 py-3.5 sm:px-5">
-          <h2 className="min-w-0 truncate text-sm font-semibold tracking-[-0.01em] text-foreground">{title}</h2>
+        <div className="grid grid-cols-1 items-center gap-2 border-b border-border px-4 py-3.5 sm:grid-cols-[minmax(0,1fr)_auto] sm:gap-3 sm:px-5">
+          <h2 className="min-w-0 break-words text-sm font-semibold leading-5 text-foreground">{title}</h2>
           {action && <div className="flex shrink-0 items-center">{action}</div>}
         </div>
       )}
@@ -106,4 +106,4 @@ export function TokenIcon({ src, symbol, size = "h-8 w-8" }: { src?: string | un
 }
 
 export const inputCls =
-  "h-10 w-full rounded-md border border-input bg-background px-3.5 text-sm text-foreground outline-none transition-colors placeholder:text-muted-foreground/70 hover:border-primary/40 focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-ring/20";
+  "h-11 min-w-0 w-full rounded-md border border-input bg-background px-3.5 text-sm text-foreground outline-none transition-colors placeholder:text-muted-foreground/70 hover:border-primary/40 focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-ring/20";

@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { BadgeCheck, Compass, Info, LayoutDashboard, Menu, Search, Send, Table2, X } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { CHAINS } from "@/lib/chains";
 import { cn } from "@/lib/utils";
 import { LogoMark } from "./Logo";
@@ -28,7 +29,7 @@ function NavList({ onNavigate }: { onNavigate?: () => void }) {
               onClick={onNavigate}
               aria-current={active ? "page" : undefined}
               className={cn(
-                "group flex items-center gap-3 rounded-md border px-3 py-2.5 text-[13px] font-medium transition-colors",
+                "group flex items-center gap-3 rounded-md border px-3 min-h-11 py-2.5 text-[13px] font-medium transition-colors",
                 active
                   ? "border-primary/30 bg-sidebar-accent text-foreground"
                   : "border-transparent text-muted-foreground hover:bg-sidebar-accent/70 hover:text-foreground",
@@ -50,8 +51,8 @@ function Brand() {
     <Link to="/" className="flex min-w-0 items-center gap-3" aria-label="ORACLE SCREENER home">
       <LogoMark className="h-8 w-8 shrink-0" />
       <span className="min-w-0 leading-none">
-        <span className="block truncate text-[13px] font-bold tracking-[0.13em]">ORACLE SCREENER</span>
-        <span className="mt-1.5 block truncate text-[9px] font-medium uppercase tracking-[0.14em] text-muted-foreground">Discover. Verify. Navigate.</span>
+        <span className="block truncate text-[13px] font-bold tracking-normal">ORACLE SCREENER</span>
+        <span className="mt-1.5 block truncate text-[9px] font-medium uppercase tracking-normal text-muted-foreground">Discover. Verify. Navigate.</span>
       </span>
     </Link>
   );
@@ -97,7 +98,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="mx-auto flex min-h-screen w-full max-w-[1920px] bg-background">
-      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r border-sidebar-border bg-sidebar lg:flex">
+      <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r border-sidebar-border bg-sidebar lg:flex">
         <div className="flex h-20 items-center border-b border-sidebar-border px-5"><Brand /></div>
         <nav aria-label="Main" className="flex-1 px-3 py-6">
           <p className="mb-3 px-3 text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">Intelligence workspace</p>
@@ -108,50 +109,52 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-30 border-b border-border bg-background/95 backdrop-blur">
-          <div className="flex h-16 items-center gap-2.5 px-3 sm:gap-3 sm:px-4 lg:h-20 lg:px-8">
-            <button
+          <div className="grid min-h-16 grid-cols-[auto_auto_minmax(0,1fr)] items-center gap-2 px-3 py-2 sm:flex sm:gap-3 sm:px-6 lg:min-h-20 lg:px-8">
+            <Button
+              variant="outline"
+              size="icon"
               type="button"
               onClick={() => setOpen(true)}
               aria-label="Open menu"
               aria-expanded={open}
               aria-controls="mobile-nav"
-              className="grid h-10 w-10 shrink-0 place-items-center rounded-md border border-border bg-card text-foreground transition-colors hover:border-primary/50 lg:hidden"
+              className="grid h-11 w-11 shrink-0 place-items-center rounded-md border border-border bg-card text-foreground transition-colors hover:border-primary/50 lg:hidden"
             >
               <Menu className="h-4 w-4" />
-            </button>
+            </Button>
             <div className="shrink-0 lg:hidden"><Link to="/" aria-label="ORACLE SCREENER home"><LogoMark className="h-8 w-8" /></Link></div>
-            <form onSubmit={onSearch} role="search" className="relative min-w-0 flex-1 lg:max-w-xl">
+            <form onSubmit={onSearch} role="search" className="relative min-w-0 flex-1 lg:max-w-2xl">
               <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <label htmlFor="global-search" className="sr-only">Search tokens</label>
               <input id="global-search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search token, symbol or address" className={cn(inputCls, "bg-card pl-10")} />
             </form>
             <label htmlFor="chain-select" className="sr-only">Blockchain</label>
-            <select id="chain-select" onChange={(e) => onChain(e.target.value)} defaultValue="" className={cn(inputCls, "hidden w-44 shrink-0 bg-card md:block")}>
+            <select id="chain-select" onChange={(e) => onChain(e.target.value)} defaultValue="" className={cn(inputCls, "hidden w-40 shrink-0 bg-card md:block")}>
               <option value="">All chains</option>
               {CHAINS.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
             </select>
-            <div className="hidden shrink-0 items-center gap-2 border-l border-border pl-5 font-mono text-[10px] uppercase tracking-wider text-muted-foreground xl:flex">
+            <div className="hidden shrink-0 items-center gap-2 border-l border-border pl-5 font-mono text-[10px] uppercase tracking-wider text-muted-foreground 2xl:flex">
               <span className="h-1.5 w-1.5 rounded-full bg-up" /> Live market data
             </div>
           </div>
         </header>
 
-        <main className="flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">{children}</main>
+        <main className="min-w-0 flex-1 px-4 py-5 sm:px-6 sm:py-6 lg:px-8 lg:py-8">{children}</main>
       </div>
 
       {open && (
-        <div id="mobile-nav" role="dialog" aria-modal="true" aria-label="Menu" className="fixed inset-0 z-50 flex flex-col bg-background lg:hidden">
-          <div className="flex h-20 items-center justify-between border-b border-border px-4">
+        <div id="mobile-nav" role="dialog" aria-modal="true" aria-label="Menu" className="fixed inset-0 z-50 flex h-dvh min-h-0 flex-col bg-background lg:hidden">
+          <div className="grid min-h-16 shrink-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-b border-border px-4 py-2">
             <Brand />
-            <button type="button" onClick={() => setOpen(false)} aria-label="Close menu" autoFocus className="grid h-10 w-10 shrink-0 place-items-center rounded-md border border-border bg-card transition-colors hover:border-primary/50">
+            <Button variant="outline" size="icon" type="button" onClick={() => setOpen(false)} aria-label="Close menu" autoFocus className="grid h-11 w-11 shrink-0 place-items-center rounded-md border border-border bg-card transition-colors hover:border-primary/50">
               <X className="h-4 w-4" />
-            </button>
+            </Button>
           </div>
-          <nav aria-label="Main" className="flex-1 overflow-y-auto p-4">
+          <nav aria-label="Main" className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4">
             <p className="mb-3 px-3 text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">Intelligence workspace</p>
             <NavList onNavigate={() => setOpen(false)} />
           </nav>
-          <div className="space-y-4 border-t border-border bg-sidebar p-5">
+          <div className="shrink-0 space-y-3 border-t border-border bg-sidebar p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
             <label htmlFor="chain-select-m" className="block text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">Blockchain</label>
             <select id="chain-select-m" onChange={(e) => { setOpen(false); onChain(e.target.value); }} defaultValue="" className={cn(inputCls, "bg-card")}>
               <option value="">All chains</option>

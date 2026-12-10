@@ -40,20 +40,20 @@ function Projects() {
     </div>
     <div className="mb-5 flex items-start gap-2 text-xs leading-5 text-warning"><SampleTag /><span>Illustrative listings only. No real ONS approvals have been recorded.</span></div>
     <div className="mb-6 rounded-lg border border-border bg-card p-4 sm:p-5">
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <div><label htmlFor="project-search" className={filterLabel}>Search directory</label><div className="relative"><Search className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-muted-foreground" /><input id="project-search" aria-label="Search projects" value={filters.q ?? ""} onChange={(e) => update({ q: e.target.value })} placeholder="Name, symbol or contract" className={inputCls + " pl-10"} /></div></div>
         <div><label htmlFor="project-chain" className={filterLabel}>Blockchain</label><select id="project-chain" aria-label="Project blockchain" value={filters.chain ?? ""} onChange={(e) => update({ chain: e.target.value })} className={inputCls}><option value="">All blockchains</option>{CHAINS.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></div>
         <div><label htmlFor="project-category" className={filterLabel}>Category</label><select id="project-category" aria-label="Project category" value={filters.category ?? ""} onChange={(e) => update({ category: e.target.value })} className={inputCls}><option value="">All categories</option>{CATEGORIES.map((c) => <option key={c}>{c}</option>)}</select></div>
         <div><label htmlFor="project-status" className={filterLabel}>Review status</label><select id="project-status" aria-label="Review status" value={filters.status ?? ""} onChange={(e) => update({ status: e.target.value })} className={inputCls}><option value="">All review statuses</option><option value="verified">Verified</option><option value="under_review">Under Review</option><option value="rejected">Rejected</option></select></div>
       </div>
-      <div className="mt-4 flex items-center justify-between gap-3 border-t border-border pt-4 text-xs text-muted-foreground"><span>{rows.length} sample listings</span><span className="flex shrink-0 items-center gap-1.5"><BadgeCheck className="h-3.5 w-3.5 text-primary-hover" /> ONS review framework</span></div>
+      <div className="mt-4 grid grid-cols-1 items-center gap-2 sm:grid-cols-[minmax(0,1fr)_auto] border-t border-border pt-4 text-xs text-muted-foreground"><span>{rows.length} sample listings</span><span className="flex shrink-0 items-center gap-1.5"><BadgeCheck className="h-3.5 w-3.5 text-primary-hover" /> ONS review framework</span></div>
     </div>
-    {rows.length === 0 ? <EmptyState label="No projects match these filters." /> : <div className="grid items-stretch gap-5 lg:grid-cols-2">
-      {rows.map((p) => <article key={p.id} className="flex flex-col rounded-lg border border-border bg-card p-5 transition-colors hover:border-primary/35 sm:p-6">
-        <div className="mb-4 grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-3">
+    {rows.length === 0 ? <EmptyState label="No projects match these filters." /> : <div className="grid items-stretch gap-5 xl:grid-cols-2">
+      {rows.map((p) => <article key={p.id} className="flex min-w-0 flex-col rounded-lg border border-border bg-card p-5 transition-colors hover:border-primary/35 sm:p-6">
+        <div className="mb-4 grid grid-cols-[auto_minmax(0,1fr)] items-start gap-3">
           <TokenIcon symbol={p.symbol} size="h-11 w-11" />
-          <div className="min-w-0"><h2 className="truncate text-base font-semibold tracking-tight">{p.name}</h2><p className="mt-1 truncate text-xs text-muted-foreground">{p.symbol} · {chainName(p.chain)} · {p.category}</p></div>
-          <StatusBadge status={p.status} />
+          <div className="min-w-0"><h2 className="break-words text-base font-semibold leading-6">{p.name}</h2><p className="mt-1 truncate text-xs text-muted-foreground">{p.symbol} · {chainName(p.chain)} · {p.category}</p></div>
+          <div className="col-start-2"><StatusBadge status={p.status} /></div>
         </div>
         <p className="mb-5 text-sm leading-6 text-muted-foreground">{p.description}</p>
         <dl className="mt-auto space-y-3 border-t border-border pt-4 text-xs">
