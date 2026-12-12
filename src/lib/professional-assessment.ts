@@ -1,14 +1,13 @@
 
 /**
  * ORACLE SCREENER
- * Professional Assessment Methodology — Version 1.0
+ * Professional Assessment Engine — Methodology V1.0
  *
- * ORACLE team members and experts collaborate on ONE
- * professional assessment.
- *
- * These five categories produce a score out of 100.
- * The resulting score contributes 75% to the final OCS.
+ * Five categories produce one Professional Assessment Score.
+ * That score contributes 75% to the final OCS.
  */
+
+export const METHODOLOGY_VERSION = "1.0";
 
 export const PROFESSIONAL_CATEGORIES = [
   {
@@ -17,11 +16,12 @@ export const PROFESSIONAL_CATEGORIES = [
     weight: 20,
     description:
       "Identity disclosures, leadership transparency, experience and accountability.",
-    evidenceExamples: [
-      "Public team profiles",
-      "Professional history",
-      "Leadership disclosures",
-      "Accountability records",
+    indicators: [
+      { id: "identity_disclosure", name: "Identity and role disclosure", weight: 25 },
+      { id: "professional_history", name: "Professional history verification", weight: 25 },
+      { id: "relevant_experience", name: "Relevant experience and demonstrated work", weight: 20 },
+      { id: "team_accountability", name: "Accountability and communication", weight: 20 },
+      { id: "public_consistency", name: "Consistency of public representations", weight: 10 },
     ],
   },
   {
@@ -30,11 +30,12 @@ export const PROFESSIONAL_CATEGORIES = [
     weight: 25,
     description:
       "Contract risks, permissions, vulnerabilities and security review evidence.",
-    evidenceExamples: [
-      "Contract source code",
-      "Independent audit reports",
-      "Admin and upgrade permissions",
-      "Known vulnerability disclosures",
+    indicators: [
+      { id: "source_verification", name: "Contract source-code verification", weight: 20 },
+      { id: "admin_permissions", name: "Administrative and privileged permissions", weight: 25 },
+      { id: "security_audits", name: "Independent security audits", weight: 20 },
+      { id: "vulnerability_remediation", name: "Vulnerability identification and remediation", weight: 20 },
+      { id: "upgrade_controls", name: "Upgrade and deployment controls", weight: 15 },
     ],
   },
   {
@@ -43,11 +44,12 @@ export const PROFESSIONAL_CATEGORIES = [
     weight: 20,
     description:
       "Liquidity depth, concentration, lock conditions and withdrawal risks.",
-    evidenceExamples: [
-      "Liquidity pool data",
-      "Liquidity lock evidence",
-      "Token holder concentration",
-      "Liquidity ownership disclosures",
+    indicators: [
+      { id: "liquidity_depth", name: "Liquidity depth and market conditions", weight: 25 },
+      { id: "liquidity_concentration", name: "Liquidity concentration", weight: 20 },
+      { id: "liquidity_locks", name: "Locking or burning claims", weight: 20 },
+      { id: "withdrawal_permissions", name: "Liquidity control and withdrawal permissions", weight: 20 },
+      { id: "liquidity_stability", name: "Liquidity stability and abnormal activity", weight: 15 },
     ],
   },
   {
@@ -56,11 +58,12 @@ export const PROFESSIONAL_CATEGORIES = [
     weight: 15,
     description:
       "Quality, consistency and accessibility of project documentation and disclosures.",
-    evidenceExamples: [
-      "Whitepaper or project documentation",
-      "Tokenomics disclosures",
-      "Roadmap updates",
-      "Public announcements",
+    indicators: [
+      { id: "documentation_quality", name: "Project documentation completeness", weight: 25 },
+      { id: "tokenomics_disclosure", name: "Tokenomics and allocation disclosures", weight: 25 },
+      { id: "roadmap_transparency", name: "Roadmap and delivery transparency", weight: 15 },
+      { id: "technical_documentation", name: "Technical documentation", weight: 20 },
+      { id: "risk_disclosures", name: "Risk and material information disclosures", weight: 15 },
     ],
   },
   {
@@ -69,11 +72,12 @@ export const PROFESSIONAL_CATEGORIES = [
     weight: 20,
     description:
       "Communication, responsiveness, governance transparency and accountability.",
-    evidenceExamples: [
-      "Official communication channels",
-      "Responses to community concerns",
-      "Governance disclosures",
-      "Public issue resolution",
+    indicators: [
+      { id: "communication", name: "Public communication and responsiveness", weight: 25 },
+      { id: "governance", name: "Governance transparency", weight: 20 },
+      { id: "complaint_handling", name: "Complaint and issue handling", weight: 20 },
+      { id: "commitment_tracking", name: "Public commitment tracking", weight: 20 },
+      { id: "accountability_channels", name: "Accessibility of accountability channels", weight: 15 },
     ],
   },
 ] as const;
@@ -81,18 +85,46 @@ export const PROFESSIONAL_CATEGORIES = [
 export type ProfessionalCategoryId =
   (typeof PROFESSIONAL_CATEGORIES)[number]["id"];
 
-export interface CategoryAssessment {
-  score: number | null;
+export type IndicatorId =
+  (typeof PROFESSIONAL_CATEGORIES)[number]["indicators"][number]["id"];
+
+export interface IndicatorAssessment {
+  /** Integer from 0 to 5, or null when not assessed. */
+  rating: number | null;
+
+  /** IDs of accepted evidence records supporting this assessment. */
+  evidenceIds: string[];
+
+  /** Explanation of why this rating was assigned. */
+  justification: string;
+
+  /** Whether the evidence is sufficient to support a conclusion. */
   evidenceSufficient: boolean;
 }
 
-export type ProfessionalAssessmentInput = Record<
-  ProfessionalCategoryId,
-  CategoryAssessment
->;
+type CategoryDefinition = (typeof PROFESSIONAL_CATEGORIES)[number];
+
+export type CategoryIndicatorInput<
+  T extends CategoryDefinition = CategoryDefinition,
+> = Partial<Record<T["indicators"][number]["id"], IndicatorAssessment>>;
+
+export type ProfessionalAssessmentInput = Partial<{
+  [C in CategoryDefinition as C["id"]]: CategoryIndicatorInput<C>;
+}>;
+
+export interface IndicatorBreakdown {
+  indicatorId: string;
+  name: string;
+  weight: number;
+  rating: number | null;
+  contribution: number | null;
+  evidenceIds: string[];
+  justification: string;
+}
 
 export interface ProfessionalAssessmentResult {
   status: "READY" | "INCOMPLETE" | "INVALID";
+  methodologyVersion: string;
   score: number | null;
   breakdown: {
     categoryId: ProfessionalCategoryId;
@@ -100,96 +132,166 @@ export interface ProfessionalAssessmentResult {
     weight: number;
     score: number | null;
     contribution: number | null;
+    indicators: IndicatorBreakdown[];
   }[];
   reasons: string[];
 }
 
-function validScore(score: number | null): score is number {
+function round(value: number): number {
+  return Number(value.toFixed(2));
+}
+
+function isValidRating(rating: unknown): rating is number {
   return (
-    typeof score === "number" &&
-    Number.isFinite(score) &&
-    score >= 0 &&
-    score <= 100
+    typeof rating === "number" &&
+    Number.isInteger(rating) &&
+    rating >= 0 &&
+    rating <= 5
   );
+}
+
+function isValidEvidenceList(value: unknown): value is string[] {
+  return (
+    Array.isArray(value) &&
+    value.every((item) => typeof item === "string" && item.trim().length > 0)
+  );
+}
+
+interface IndicatorValidation {
+  valid: boolean;
+  hasInvalidData: boolean;
+  reasons: string[];
+  rating: number | null;
+  evidenceIds: string[];
+  justification: string;
+  contribution: number | null;
+}
+
+function validateIndicator(
+  categoryName: string,
+  indicator: { id: string; name: string; weight: number },
+  assessment: IndicatorAssessment | undefined
+): IndicatorValidation {
+  const prefix = `${categoryName}: ${indicator.name}`;
+
+  if (!assessment) {
+    return {
+      valid: false,
+      hasInvalidData: false,
+      reasons: [`${prefix} has not been assessed.`],
+      rating: null,
+      evidenceIds: [],
+      justification: "",
+      contribution: null,
+    };
+  }
+
+  const { rating, evidenceIds, justification, evidenceSufficient } = assessment;
+  const reasons: string[] = [];
+  let hasInvalidData = false;
+
+  if (rating !== null && !isValidRating(rating)) {
+    hasInvalidData = true;
+    reasons.push(`${prefix} has an invalid rating.`);
+  }
+
+  if (rating === null) {
+    reasons.push(`${prefix} has not been scored.`);
+  }
+
+  if (!isValidEvidenceList(evidenceIds)) {
+    hasInvalidData = true;
+    reasons.push(`${prefix} has invalid evidence references.`);
+  } else if (evidenceIds.length === 0) {
+    reasons.push(`${prefix} requires supporting evidence.`);
+  }
+
+  if (typeof justification !== "string" || justification.trim().length === 0) {
+    reasons.push(`${prefix} requires a written justification.`);
+  }
+
+  if (typeof evidenceSufficient !== "boolean") {
+    hasInvalidData = true;
+    reasons.push(`${prefix} has an invalid evidence status.`);
+  } else if (!evidenceSufficient) {
+    reasons.push(`${prefix} has insufficient evidence.`);
+  }
+
+  const valid =
+    isValidRating(rating) &&
+    isValidEvidenceList(evidenceIds) &&
+    evidenceIds.length > 0 &&
+    typeof justification === "string" &&
+    justification.trim().length > 0 &&
+    evidenceSufficient === true;
+
+  return {
+    valid,
+    hasInvalidData,
+    reasons,
+    rating: isValidRating(rating) ? rating : null,
+    evidenceIds: isValidEvidenceList(evidenceIds) ? [...evidenceIds] : [],
+    justification:
+      typeof justification === "string" ? justification.trim() : "",
+    contribution: valid ? round((rating! / 5) * indicator.weight) : null,
+  };
 }
 
 export function calculateProfessionalAssessment(
   input: ProfessionalAssessmentInput
 ): ProfessionalAssessmentResult {
   const reasons: string[] = [];
-  let hasInvalidScore = false;
+  let hasInvalidData = false;
 
   const breakdown = PROFESSIONAL_CATEGORIES.map((category) => {
-    const assessment = input[category.id];
+    const categoryInput = input?.[category.id];
+    let weightedRating = 0;
+    let categoryComplete = true;
 
-    if (!assessment) {
-      reasons.push(`${category.name} assessment is missing.`);
-      return {
-        categoryId: category.id,
-        name: category.name,
-        weight: category.weight,
-        score: null,
-        contribution: null,
-      };
-    }
-
-    const { score, evidenceSufficient } = assessment;
-
-    // Case 1: null → not yet assessed
-    if (score === null) {
-      reasons.push(`${category.name} has not been assessed.`);
-      return {
-        categoryId: category.id,
-        name: category.name,
-        weight: category.weight,
-        score: null,
-        contribution: null,
-      };
-    }
-
-    // Case 2: present but invalid
-    if (!validScore(score)) {
-      hasInvalidScore = true;
-      reasons.push(`${category.name} has an invalid score.`);
-      return {
-        categoryId: category.id,
-        name: category.name,
-        weight: category.weight,
-        score,
-        contribution: null,
-      };
-    }
-
-    // Case 3: valid score but insufficient evidence
-    if (!evidenceSufficient) {
-      reasons.push(
-        `${category.name} requires sufficient supporting evidence.`
+    const indicators = category.indicators.map((indicator) => {
+      const result = validateIndicator(
+        category.name,
+        indicator,
+        categoryInput?.[indicator.id]
       );
-      return {
-        categoryId: category.id,
-        name: category.name,
-        weight: category.weight,
-        score,
-        contribution: null,
-      };
-    }
 
-    // Case 4: fully valid
+      if (result.hasInvalidData) hasInvalidData = true;
+      if (!result.valid) categoryComplete = false;
+
+      reasons.push(...result.reasons);
+
+      if (result.valid && result.contribution !== null) {
+        weightedRating += result.contribution;
+      }
+
+      return {
+        indicatorId: indicator.id,
+        name: indicator.name,
+        weight: indicator.weight,
+        rating: result.rating,
+        contribution: result.contribution,
+        evidenceIds: result.evidenceIds,
+        justification: result.justification,
+      };
+    });
+
+    const score = categoryComplete ? round(weightedRating) : null;
+
     return {
       categoryId: category.id,
       name: category.name,
       weight: category.weight,
       score,
-      contribution: Number(
-        (score * (category.weight / 100)).toFixed(2)
-      ),
+      contribution:
+        score === null ? null : round(score * (category.weight / 100)),
+      indicators,
     };
   });
 
-  // Invalid numeric values must never produce a score
-  if (hasInvalidScore) {
+  if (hasInvalidData) {
     return {
       status: "INVALID",
+      methodologyVersion: METHODOLOGY_VERSION,
       score: null,
       breakdown,
       reasons,
@@ -199,20 +301,23 @@ export function calculateProfessionalAssessment(
   if (reasons.length > 0) {
     return {
       status: "INCOMPLETE",
+      methodologyVersion: METHODOLOGY_VERSION,
       score: null,
       breakdown,
       reasons,
     };
   }
 
-  const score = Number(
-    breakdown
-      .reduce((total, item) => total + (item.contribution ?? 0), 0)
-      .toFixed(2)
+  const score = round(
+    breakdown.reduce(
+      (total, category) => total + (category.contribution ?? 0),
+      0
+    )
   );
 
   return {
     status: "READY",
+    methodologyVersion: METHODOLOGY_VERSION,
     score,
     breakdown,
     reasons: [],
