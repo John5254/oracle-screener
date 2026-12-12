@@ -28,30 +28,39 @@ describe("Evidence validation", () => {
   it("rejects missing project ID", () => {
     expect(
       validateEvidenceDraft({ ...validEvidence, projectId: "" })
-    ).toContain("Project ID is required.");
+    ).toContain("A project ID is required.");
   });
 
   it("rejects missing title", () => {
     expect(
       validateEvidenceDraft({ ...validEvidence, title: "" })
-    ).toContain("Evidence title is required.");
+    ).toContain("An evidence title is required.");
   });
 
   it("rejects invalid source URLs", () => {
     expect(
-      validateEvidenceDraft({ ...validEvidence, sourceUrl: "not-a-url" })
-    ).toContain("Source URL must use HTTP or HTTPS.");
+      validateEvidenceDraft({
+        ...validEvidence,
+        sourceUrl: "not-a-url",
+      })
+    ).toContain("The evidence source URL is invalid.");
   });
 
   it("requires a source for automated evidence", () => {
-    expect(
-      validateEvidenceDraft({
-        ...validEvidence,
-        collectionMethod: "automated",
-        sourceUrl: "",
-        storagePath: null,
-      })
-    ).toContain("Evidence must include a source URL or stored document.");
+    const errors = validateEvidenceDraft({
+      ...validEvidence,
+      collectionMethod: "automated",
+      sourceUrl: "",
+      storagePath: null,
+    });
+
+    expect(errors).toContain(
+      "Provide a source URL or an uploaded evidence file."
+    );
+
+    expect(errors).toContain(
+      "Automated evidence must include its original source URL."
+    );
   });
 
   it("requires submitter identity for community evidence", () => {
@@ -61,7 +70,7 @@ describe("Evidence validation", () => {
         collectionMethod: "community",
         submittedBy: "",
       })
-    ).toContain("Community evidence must identify its submitter.");
+    ).toContain("Community submissions must identify their account.");
   });
 
   it("starts evidence as unverified and pending review", () => {
