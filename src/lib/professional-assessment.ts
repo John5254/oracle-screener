@@ -1,11 +1,23 @@
 
 /**
  * ORACLE SCREENER
- * Professional Assessment Engine — Methodology V1.0
+ * Professional Assessment Engine
+ * Methodology Version 1.0
  *
  * Five categories produce one Professional Assessment Score.
- * That score contributes 75% to the final OCS.
+ * The Professional Assessment contributes 75% to OCS.
+ *
+ * Evidence eligibility is checked before an indicator
+ * can contribute to the professional score.
+ *
+ * IMPORTANT:
+ * This is application-level validation.
+ * Trusted backend verification and authorization
+ * are required before official publication.
  */
+
+import type { EvidenceRecord } from "./evidence";
+import { validateAssessmentEvidence } from "./evidence-assessment";
 
 export const METHODOLOGY_VERSION = "1.0";
 
@@ -98,7 +110,7 @@ export interface IndicatorAssessment {
   /** Explanation of why this rating was assigned. */
   justification: string;
 
-  /** Whether the evidence is sufficient to support a conclusion. */
+  /** Whether evidence is sufficient to support a conclusion. */
   evidenceSufficient: boolean;
 }
 
@@ -153,7 +165,9 @@ function isValidRating(rating: unknown): rating is number {
 function isValidEvidenceList(value: unknown): value is string[] {
   return (
     Array.isArray(value) &&
-    value.every((item) => typeof item === "string" && item.trim().length > 0)
+    value.every(
+      (item) => typeof item === "string" && item.trim().length > 0
+    )
   );
 }
 
@@ -168,9 +182,12 @@ interface IndicatorValidation {
 }
 
 function validateIndicator(
+  projectId: string,
+  categoryId: ProfessionalCategoryId,
   categoryName: string,
   indicator: { id: string; name: string; weight: number },
-  assessment: IndicatorAssessment | undefined
+  assessment: IndicatorAssessment | undefined,
+  evidenceRecords: EvidenceRecord[]
 ): IndicatorValidation {
   const prefix = `${categoryName}: ${indicator.name}`;
 
@@ -186,7 +203,13 @@ function validateIndicator(
     };
   }
 
-  const { rating, evidenceIds, justification, evidenceSufficient } = assessment;
+  const {
+    rating,
+    evidenceIds,
+    justification,
+    evidenceSufficient,
+  } = assessment;
+
   const reasons: string[] = [];
   let hasInvalidData = false;
 
@@ -206,7 +229,10 @@ function validateIndicator(
     reasons.push(`${prefix} requires supporting evidence.`);
   }
 
-  if (typeof justification !== "string" || justification.trim().length === 0) {
+  if (
+    typeof justification !== "string" ||
+    justification.trim().length === 0
+  ) {
     reasons.push(`${prefix} requires a written justification.`);
   }
 
@@ -217,31 +243,87 @@ function validateIndicator(
     reasons.push(`${prefix} has insufficient evidence.`);
   }
 
+  let evidenceEligible = false;
+
+  if (
+    isValidEvidenceList(evidenceIds) &&
+    evidenceIds.length > 0
+  ) {
+    const eligibility = validateAssessmentEvidence(
+      {
+        projectId,
+        category: categoryId,
+        evidenceIds,
+      },
+      evidenceRecords
+    );
+
+    evidenceEligible = eligibility.status === "ELIGIBLE";
+
+    if (!evidenceEligible) {
+      reasons.push(
+        ...eligibility.reasons.map(
+          (reason) => `${prefix}: ${reason}`
+        )
+      );
+    }
+  }
+
   const valid =
     isValidRating(rating) &&
     isValidEvidenceList(evidenceIds) &&
     evidenceIds.length > 0 &&
     typeof justification === "string" &&
     justification.trim().length > 0 &&
-    evidenceSufficient === true;
+    evidenceSufficient === true &&
+    evidenceEligible;
 
   return {
     valid,
     hasInvalidData,
     reasons,
     rating: isValidRating(rating) ? rating : null,
-    evidenceIds: isValidEvidenceList(evidenceIds) ? [...evidenceIds] : [],
+    evidenceIds: isValidEvidenceList(evidenceIds)
+      ? [...evidenceIds]
+      : [],
     justification:
-      typeof justification === "string" ? justification.trim() : "",
-    contribution: valid ? round((rating! / 5) * indicator.weight) : null,
+      typeof justification === "string"
+        ? justification.trim()
+        : "",
+    contribution:
+      valid && isValidRating(rating)
+        ? round((rating / 5) * indicator.weight)
+        : null,
   };
 }
 
 export function calculateProfessionalAssessment(
-  input: ProfessionalAssessmentInput
+  projectId: string,
+  input: ProfessionalAssessmentInput,
+  evidenceRecords: EvidenceRecord[]
 ): ProfessionalAssessmentResult {
   const reasons: string[] = [];
   let hasInvalidData = false;
+
+  if (typeof projectId !== "string" || !projectId.trim()) {
+    return {
+      status: "INVALID",
+      methodologyVersion: METHODOLOGY_VERSION,
+      score: null,
+      breakdown: [],
+      reasons: ["A valid project ID is required."],
+    };
+  }
+
+  if (!Array.isArray(evidenceRecords)) {
+    return {
+      status: "INVALID",
+      methodologyVersion: METHODOLOGY_VERSION,
+      score: null,
+      breakdown: [],
+      reasons: ["Evidence records must be provided as an array."],
+    };
+  }
 
   const breakdown = PROFESSIONAL_CATEGORIES.map((category) => {
     const categoryInput = input?.[category.id];
@@ -250,13 +332,21 @@ export function calculateProfessionalAssessment(
 
     const indicators = category.indicators.map((indicator) => {
       const result = validateIndicator(
+        projectId,
+        category.id,
         category.name,
         indicator,
-        categoryInput?.[indicator.id]
+        categoryInput?.[indicator.id],
+        evidenceRecords
       );
 
-      if (result.hasInvalidData) hasInvalidData = true;
-      if (!result.valid) categoryComplete = false;
+      if (result.hasInvalidData) {
+        hasInvalidData = true;
+      }
+
+      if (!result.valid) {
+        categoryComplete = false;
+      }
 
       reasons.push(...result.reasons);
 
@@ -275,7 +365,9 @@ export function calculateProfessionalAssessment(
       };
     });
 
-    const score = categoryComplete ? round(weightedRating) : null;
+    const score = categoryComplete
+      ? round(weightedRating)
+      : null;
 
     return {
       categoryId: category.id,
@@ -283,7 +375,9 @@ export function calculateProfessionalAssessment(
       weight: category.weight,
       score,
       contribution:
-        score === null ? null : round(score * (category.weight / 100)),
+        score === null
+          ? null
+          : round(score * (category.weight / 100)),
       indicators,
     };
   });
@@ -310,7 +404,8 @@ export function calculateProfessionalAssessment(
 
   const score = round(
     breakdown.reduce(
-      (total, category) => total + (category.contribution ?? 0),
+      (total, category) =>
+        total + (category.contribution ?? 0),
       0
     )
   );
