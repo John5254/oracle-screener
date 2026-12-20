@@ -177,20 +177,30 @@ export function AppShell({ children }: { children: ReactNode }) {
 
     void navigate({
       to: "/screener",
-      search: (prev: ScreenerSearch) => ({
-        ...prev,
-        q: term || undefined,
-      }),
+      search: (prev: ScreenerSearch) => {
+        const next = { ...prev };
+        if (term) {
+          next.q = term;
+        } else {
+          delete next.q;
+        }
+        return next;
+      },
     });
   };
 
   const onChain = (chain: string) => {
     void navigate({
       to: "/screener",
-      search: (prev: ScreenerSearch) => ({
-        ...prev,
-        chain: chain || undefined,
-      }),
+      search: (prev: ScreenerSearch) => {
+        const next = { ...prev };
+        if (chain) {
+          next.chain = chain;
+        } else {
+          delete next.chain;
+        }
+        return next;
+      },
     });
   };
 

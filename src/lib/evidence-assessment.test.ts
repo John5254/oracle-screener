@@ -195,8 +195,28 @@ describe("Evidence-to-assessment integrity", () => {
       [validRecord, invalid]
     );
 
-    expect(result.status).toBe("INCOMPLETE");
+    expect(result.status).toBe("PARTIAL");
     expect(result.eligibleEvidenceIds).toEqual(["evidence-001"]);
+    expect(result.rejectedEvidenceIds).toContain("evidence-002");
+  });
+
+  it("rejects mixed evidence when all-or-nothing validation is requested", () => {
+    const invalid = withRecord({
+      id: "evidence-002",
+      reviewStatus: "pending",
+    });
+
+    const result = validateAssessmentEvidence(
+      {
+        ...validInput,
+        evidenceIds: ["evidence-001", "evidence-002"],
+      },
+      [validRecord, invalid],
+      { allOrNothing: true },
+    );
+
+    expect(result.status).toBe("INCOMPLETE");
+    expect(result.eligibleEvidenceIds).toEqual([]);
     expect(result.rejectedEvidenceIds).toContain("evidence-002");
   });
 });

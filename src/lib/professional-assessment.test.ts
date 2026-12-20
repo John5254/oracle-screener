@@ -7,11 +7,28 @@ import {
   METHODOLOGY_VERSION,
   type ProfessionalAssessmentInput,
   type IndicatorAssessment,
+  type CategoryIndicatorInput,
+  type IndicatorId,
 } from "./professional-assessment";
 
 import type { EvidenceRecord } from "./evidence";
 
 const PROJECT_ID = "project-001";
+
+function updateFirstRecord(records: EvidenceRecord[], updates: Partial<EvidenceRecord>): void {
+  const firstRecord = records[0];
+  if (!firstRecord) {
+    throw new Error("Expected at least one test evidence record.");
+  }
+  records[0] = { ...firstRecord, ...updates };
+}
+
+function getIndicatorAssessment(
+  categoryInput: CategoryIndicatorInput | undefined,
+  indicatorId: IndicatorId,
+): IndicatorAssessment | undefined {
+  return categoryInput?.[indicatorId];
+}
 
 function createIndicatorAssessment(
   rating = 5,
@@ -62,11 +79,11 @@ function createVerifiedEvidenceRecords(
   const records: EvidenceRecord[] = [];
 
   for (const category of PROFESSIONAL_CATEGORIES) {
-    const categoryInput = assessment[category.id];
+    const categoryInput: CategoryIndicatorInput | undefined =
+      assessment[category.id];
 
     for (const indicator of category.indicators) {
-      const indicatorAssessment =
-        categoryInput?.[indicator.id];
+      const indicatorAssessment = getIndicatorAssessment(categoryInput, indicator.id);
 
       if (!indicatorAssessment) continue;
 
@@ -277,10 +294,9 @@ describe("Professional assessment engine", () => {
 
     const records = createVerifiedEvidenceRecords(assessment);
 
-    records[0] = {
-      ...records[0],
-      category: "team_transparency",
-    };
+    updateFirstRecord(records, {
+      category: "contract_security",
+    });
 
     const result = runAssessment(assessment, records);
 
@@ -293,10 +309,9 @@ describe("Professional assessment engine", () => {
 
     const records = createVerifiedEvidenceRecords(assessment);
 
-    records[0] = {
-      ...records[0],
+    updateFirstRecord(records, {
       reviewStatus: "pending",
-    };
+    });
 
     const result = runAssessment(assessment, records);
 
@@ -309,10 +324,9 @@ describe("Professional assessment engine", () => {
 
     const records = createVerifiedEvidenceRecords(assessment);
 
-    records[0] = {
-      ...records[0],
+    updateFirstRecord(records, {
       verificationStatus: "unverified",
-    };
+    });
 
     const result = runAssessment(assessment, records);
 
@@ -325,10 +339,9 @@ describe("Professional assessment engine", () => {
 
     const records = createVerifiedEvidenceRecords(assessment);
 
-    records[0] = {
-      ...records[0],
+    updateFirstRecord(records, {
       verifiedBy: null,
-    };
+    });
 
     const result = runAssessment(assessment, records);
 

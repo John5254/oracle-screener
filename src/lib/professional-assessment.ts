@@ -326,7 +326,7 @@ export function calculateProfessionalAssessment(
   }
 
   const breakdown = PROFESSIONAL_CATEGORIES.map((category) => {
-    const categoryInput = input?.[category.id];
+    const categoryInput: CategoryIndicatorInput | undefined = input?.[category.id];
     let weightedRating = 0;
     let categoryComplete = true;
 

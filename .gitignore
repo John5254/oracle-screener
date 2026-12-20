@@ -15,6 +15,9 @@ dist-ssr
 .tanstack/**
 .nitro
 *.local
+.env.local
+service-account*.json
+firebase-adminsdk-*.json
 
 # Wrangler / Cloudflare
 .wrangler/
