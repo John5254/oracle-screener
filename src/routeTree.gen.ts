@@ -11,7 +11,9 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AboutRouteImport } from './routes/about'
+import { Route as EvidenceSubmitRouteImport } from './routes/evidence-submit'
 import { Route as ExplorerRouteImport } from './routes/explorer'
+import { Route as IntelligenceRouteImport } from './routes/intelligence'
 import { Route as ProjectsRouteImport } from './routes/projects'
 import { Route as ScreenerRouteImport } from './routes/screener'
 import { Route as SubmitRouteImport } from './routes/submit'
@@ -27,9 +29,19 @@ const AboutRoute = AboutRouteImport.update({
   path: '/about',
   getParentRoute: () => rootRouteImport,
 } as any)
+const EvidenceSubmitRoute = EvidenceSubmitRouteImport.update({
+  id: '/evidence-submit',
+  path: '/evidence-submit',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ExplorerRoute = ExplorerRouteImport.update({
   id: '/explorer',
   path: '/explorer',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const IntelligenceRoute = IntelligenceRouteImport.update({
+  id: '/intelligence',
+  path: '/intelligence',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ProjectsRoute = ProjectsRouteImport.update({
@@ -56,7 +68,9 @@ const TokenChainAddressRoute = TokenChainAddressRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
+  '/evidence-submit': typeof EvidenceSubmitRoute
   '/explorer': typeof ExplorerRoute
+  '/intelligence': typeof IntelligenceRoute
   '/projects': typeof ProjectsRoute
   '/screener': typeof ScreenerRoute
   '/submit': typeof SubmitRoute
@@ -65,7 +79,9 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
+  '/evidence-submit': typeof EvidenceSubmitRoute
   '/explorer': typeof ExplorerRoute
+  '/intelligence': typeof IntelligenceRoute
   '/projects': typeof ProjectsRoute
   '/screener': typeof ScreenerRoute
   '/submit': typeof SubmitRoute
@@ -75,7 +91,9 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
+  '/evidence-submit': typeof EvidenceSubmitRoute
   '/explorer': typeof ExplorerRoute
+  '/intelligence': typeof IntelligenceRoute
   '/projects': typeof ProjectsRoute
   '/screener': typeof ScreenerRoute
   '/submit': typeof SubmitRoute
@@ -86,7 +104,9 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/about'
+    | '/evidence-submit'
     | '/explorer'
+    | '/intelligence'
     | '/projects'
     | '/screener'
     | '/submit'
@@ -95,7 +115,9 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/about'
+    | '/evidence-submit'
     | '/explorer'
+    | '/intelligence'
     | '/projects'
     | '/screener'
     | '/submit'
@@ -104,7 +126,9 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/about'
+    | '/evidence-submit'
     | '/explorer'
+    | '/intelligence'
     | '/projects'
     | '/screener'
     | '/submit'
@@ -114,7 +138,9 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AboutRoute: typeof AboutRoute
+  EvidenceSubmitRoute: typeof EvidenceSubmitRoute
   ExplorerRoute: typeof ExplorerRoute
+  IntelligenceRoute: typeof IntelligenceRoute
   ProjectsRoute: typeof ProjectsRoute
   ScreenerRoute: typeof ScreenerRoute
   SubmitRoute: typeof SubmitRoute
@@ -137,11 +163,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AboutRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/evidence-submit': {
+      id: '/evidence-submit'
+      path: '/evidence-submit'
+      fullPath: '/evidence-submit'
+      preLoaderRoute: typeof EvidenceSubmitRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/explorer': {
       id: '/explorer'
       path: '/explorer'
       fullPath: '/explorer'
       preLoaderRoute: typeof ExplorerRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/intelligence': {
+      id: '/intelligence'
+      path: '/intelligence'
+      fullPath: '/intelligence'
+      preLoaderRoute: typeof IntelligenceRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/projects': {
@@ -178,7 +218,9 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AboutRoute: AboutRoute,
+  EvidenceSubmitRoute: EvidenceSubmitRoute,
   ExplorerRoute: ExplorerRoute,
+  IntelligenceRoute: IntelligenceRoute,
   ProjectsRoute: ProjectsRoute,
   ScreenerRoute: ScreenerRoute,
   SubmitRoute: SubmitRoute,

@@ -9,7 +9,7 @@ export const Route = createFileRoute("/about")({
 });
 function About() {
   return <div className="mx-auto max-w-5xl">
-    <PageHeader title="About ONS" subtitle="Discover. Verify. Navigate." />
+    <PageHeader title="About ONS" subtitle="Discover. Investigate. Verify. Protect." />
     <section className="mb-8 border-b border-border pb-8"><div className="mb-3 flex items-center gap-2 text-xs uppercase tracking-wider text-primary"><Eye className="h-4 w-4" /> A clearer view of Web3</div><h2 className="mb-4 text-xl font-semibold">Market intelligence, with an independent lens.</h2><p className="max-w-3xl text-sm leading-7 text-muted-foreground">ORACLE SCREENER brings multi-chain market discovery and a carefully moderated project directory into one place. Open markets move fast. Our aim is to help you find useful information, distinguish facts from claims, and make your own informed decisions — without presenting a listing as a promise.</p></section>
     <div className="grid gap-8 md:grid-cols-2">
       <section><h2 className="mb-4 flex items-center gap-2 text-base font-semibold"><Scale className="h-5 w-5 text-primary" /> Transparency first</h2><div className="space-y-4 text-sm leading-6 text-muted-foreground"><p>Market information comes from the DexScreener public API. Coverage is limited to the trading pairs returned by that provider; it is not a complete view of the cryptocurrency market. We show missing values as unavailable rather than inventing them.</p><p>Directory entries are separate from market data. During this first stage, directory examples are explicitly labeled as samples and do not represent actual ONS reviews.</p><p>We do not offer investment advice, guarantees, or automatic verification.</p></div></section>

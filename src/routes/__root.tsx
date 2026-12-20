@@ -82,8 +82,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "ORACLE SCREENER — Discover. Verify. Navigate." },
-      { name: "description", content: "Multi-chain crypto market screener and independently reviewed project directory." },
+      { title: "ORACLE SCREENER — Independent Crypto Project Intelligence" },
+      { name: "description", content: "Discover. Investigate. Verify. Protect. Independent intelligence for crypto project discovery." },
       { name: "author", content: "screener" },
       { property: "og:title", content: "ORACLE SCREENER" },
       { property: "og:description", content: "Multi-chain crypto market screener and independently reviewed project directory." },

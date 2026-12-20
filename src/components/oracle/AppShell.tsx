@@ -98,8 +98,8 @@ function Brand() {
         <span className="block truncate text-[13px] font-bold">
           ORACLE SCREENER
         </span>
-        <span className="mt-1.5 block truncate text-[9px] font-medium uppercase text-muted-foreground">
-          Discover. Analyse. Invest.
+        <span className="mt-1.5 block text-[8px] font-medium uppercase leading-3 tracking-wide text-muted-foreground">
+          Discover. Investigate. Verify. Protect.
         </span>
       </span>
     </Link>
@@ -260,7 +260,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 id="global-search"
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
-                placeholder="Search token, symbol or address"
+                placeholder="Token, symbol or address"
                 className={cn(inputCls, "bg-card pl-10")}
               />
             </form>
