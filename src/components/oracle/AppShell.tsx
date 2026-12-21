@@ -23,7 +23,7 @@ import { inputCls } from "./ui";
 const NAV = [
   { to: "/", label: "Overview", icon: LayoutDashboard },
   { to: "/screener", label: "Market Screener", icon: Table2 },
-  { to: "/projects", label: "Trusted Projects", icon: BadgeCheck },
+  { to: "/projects", label: "Project Directory", icon: BadgeCheck },
   { to: "/intelligence", label: "Project Intelligence", icon: ShieldCheck },
   { to: "/explorer", label: "Token Explorer", icon: Compass },
   { to: "/submit", label: "Submit Project", icon: Send },
