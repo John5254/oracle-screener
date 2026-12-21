@@ -1,13 +1,14 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { ArrowLeft, Check, Copy, ExternalLink, LineChart } from "lucide-react";
+import { ArrowLeft, Check, Copy, ExternalLink, FilePlus2, LineChart } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { tokenPairs, priceOf } from "@/lib/dexscreener";
 import { chainName } from "@/lib/chains";
 import { fmtPrice, fmtUsd } from "@/lib/format";
 import { pageHead } from "@/lib/metadata";
-import { Change, EmptyState, ErrorState, LiveTag, LoadingState, Panel, TokenIcon } from "@/components/oracle/ui";
+import { SAMPLE_PROJECTS } from "@/lib/projects";
+import { Change, EmptyState, ErrorState, LiveTag, LoadingState, Panel, SampleTag, TokenIcon } from "@/components/oracle/ui";
 
 export const Route = createFileRoute("/token/$chain/$address")({
   head: () => pageHead("Token Details", "Inspect live token price, liquidity, trading pairs and market activity via DexScreener."),
@@ -17,6 +18,10 @@ export const Route = createFileRoute("/token/$chain/$address")({
 function TokenDetail() {
   const { chain, address } = Route.useParams();
   const valid = /^[a-z0-9-]{1,40}$/.test(chain) && /^[A-Za-z0-9:_-]{1,128}$/.test(address);
+  const directoryProject = SAMPLE_PROJECTS.find((project) =>
+    project.chain === chain &&
+    (project.contract === address || (chain !== "solana" && project.contract.toLowerCase() === address.toLowerCase()))
+  );
   const query = useQuery({ queryKey: ["token", chain, address], queryFn: () => tokenPairs(chain, [address]), enabled: valid, staleTime: 30_000 });
   const pairs = [...(query.data ?? [])].sort((a, b) => (b.liquidity?.usd ?? 0) - (a.liquidity?.usd ?? 0));
   const [selected, setSelected] = useState("");
@@ -60,6 +65,16 @@ function TokenDetail() {
         </dl></Panel>
       </div>
       <Panel title="Available trading pairs" className="mt-6"><ul className="divide-y divide-border">{pairs.map((p) => <li key={p.pairAddress}><Button variant="ghost" aria-pressed={pair.pairAddress === p.pairAddress} className="grid h-auto w-full grid-cols-[minmax(0,1fr)_auto] justify-between gap-3 rounded-none px-4 py-4 text-left text-xs sm:px-5" onClick={() => { setSelected(p.pairAddress); setChartOpen(false); }}><span className="min-w-0 truncate">{p.baseToken.symbol}/{p.quoteToken.symbol} · {p.dexId}</span><span className="shrink-0 font-mono text-muted-foreground">Liq {fmtUsd(p.liquidity?.usd)}</span></Button></li>)}</ul></Panel>
+      {directoryProject && <Panel title="Evidence" className="mt-6">
+        <div className="grid items-center gap-5 p-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:p-5">
+          <div className="min-w-0">
+            <div className="mb-3"><SampleTag /></div>
+            <p className="text-sm font-semibold">Contribute evidence for {directoryProject.name}</p>
+            <p className="mt-2 max-w-2xl text-xs leading-5 text-muted-foreground">Evidence supports assessment of this illustrative directory listing. Submission does not guarantee acceptance, verification or a particular score. Drafts are validated locally and are not saved or transmitted.</p>
+          </div>
+          <Button asChild className="w-full sm:w-auto"><Link to="/evidence-submit" search={{ project: directoryProject.id }}><FilePlus2 /> Contribute Evidence</Link></Button>
+        </div>
+      </Panel>}
       <p className="mt-5 text-xs leading-5 text-muted-foreground">Market data is provided by DexScreener, not an ONS endorsement. Prices can change quickly and liquidity may be limited.</p>
     </>}
   </div>;

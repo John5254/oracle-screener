@@ -28,6 +28,11 @@ export const STATUS_META: Record<ReviewStatus, { label: string; desc: string }> 
 };
 
 // Well-known public tokens used purely to demonstrate the listing layout.
+export function getProjectById(id: string | undefined): Project | undefined {
+  if (!id) return undefined;
+  return SAMPLE_PROJECTS.find((project) => project.id === id);
+}
+
 export const SAMPLE_PROJECTS: Project[] = [
   {
     id: "uniswap", name: "Uniswap", description: "Decentralized exchange protocol for automated token swaps on Ethereum and other EVM networks.",

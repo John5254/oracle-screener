@@ -18,3 +18,8 @@
 - [x] Refine shared headers, navigation, tables and typography without changing data flows
 - [x] Correct page filters, project cards, dashboard columns and chart widths
 - [x] Verify all seven pages at 360, 390, 768, 1024, 1440 and 1920px; menu, live search, sorting, directory filtering and token navigation passed (external chart frame loads; provider candles not verified)
+
+# Project-specific evidence submission
+- [ ] Add Contribute Evidence to matching directory projects on token detail without adding navigation
+- [ ] Pass and display existing project IDs; reject missing or unknown references without manual ID entry
+- [ ] Run unit, TypeScript, production-build and 360/390px browser validation, then commit for GitHub sync

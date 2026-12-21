@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import {
   AlertCircle,
@@ -20,9 +20,17 @@ import {
 } from "../lib/evidence";
 import { pageHead } from "../lib/metadata";
 import { OCS_WEIGHTS } from "../lib/ocs";
+import { getProjectById } from "../lib/projects";
 import { PROFESSIONAL_CATEGORIES } from "../lib/professional-assessment";
+import { Button } from "@/components/ui/button";
+import { SampleTag } from "@/components/oracle/ui";
+
+type EvidenceSearch = { project?: string };
 
 export const Route = createFileRoute("/evidence-submit")({
+  validateSearch: (search: Record<string, unknown>): EvidenceSearch => ({
+    ...(typeof search["project"] === "string" ? { project: search["project"] } : {}),
+  }),
   head: () =>
     pageHead(
       "Submit Evidence",
@@ -106,8 +114,9 @@ const qualityLevels = [
 ] as const;
 
 function EvidenceSubmission() {
+  const search = Route.useSearch();
+  const selectedProject = getProjectById(search.project);
   const [form, setForm] = useState({
-    projectId: "",
     title: "",
     description: "",
     category: "team_transparency",
@@ -129,8 +138,15 @@ function EvidenceSubmission() {
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
+    if (!selectedProject) {
+      setErrors(["A valid project reference is required."]);
+      setSubmitted(false);
+      return;
+    }
+
     const draft: EvidenceDraft = {
       ...form,
+      projectId: selectedProject.id,
       category: form.category as EvidenceDraft["category"],
       sourceType: form.sourceType as EvidenceDraft["sourceType"],
       collectionMethod: "reviewer",
@@ -188,28 +204,43 @@ function EvidenceSubmission() {
         </div>
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-6">
-        <section className="space-y-5 rounded-lg border border-border bg-card p-5 sm:p-7">
-          <div className="flex items-center gap-2 border-b border-border pb-4">
-            <FileCheck2 className="h-5 w-5 text-primary" />
-            <h2 className="font-semibold">Evidence information</h2>
-          </div>
+      {selectedProject ? (
+        <form onSubmit={handleSubmit} className="space-y-6">
+          <section
+            aria-labelledby="evidence-project-title"
+            className="rounded-lg border border-primary/30 bg-card p-5 sm:p-7"
+          >
+            <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
+              <div className="min-w-0">
+                <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-primary-hover">
+                  Selected project
+                </p>
+                <h2 id="evidence-project-title" className="mt-2 break-words text-xl font-semibold">
+                  {selectedProject.name}
+                </h2>
+                <p className="mt-3 break-all font-mono text-xs leading-5 text-muted-foreground">
+                  Project ID: <span className="text-foreground" data-testid="evidence-project-id">{selectedProject.id}</span>
+                </p>
+              </div>
+              <SampleTag />
+            </div>
+            <div className="mt-5 space-y-2 border-t border-border pt-4 text-xs leading-5 text-muted-foreground">
+              <p>
+                Evidence is intended to support assessment of {selectedProject.name}.
+              </p>
+              <p>
+                Submission does not guarantee acceptance, verification or a particular score.
+              </p>
+            </div>
+          </section>
 
-          <div>
-            <label htmlFor="project-id" className="text-sm font-medium">
-              Project ID
-            </label>
-            <input
-              id="project-id"
-              required
-              value={form.projectId}
-              onChange={(e) => updateField("projectId", e.target.value)}
-              placeholder="Enter the project's registered ID"
-              className={inputClass}
-            />
-          </div>
+          <section className="space-y-5 rounded-lg border border-border bg-card p-5 sm:p-7">
+            <div className="flex items-center gap-2 border-b border-border pb-4">
+              <FileCheck2 className="h-5 w-5 text-primary" />
+              <h2 className="font-semibold">Evidence information</h2>
+            </div>
 
-          <div>
+            <div>
             <label htmlFor="evidence-title" className="text-sm font-medium">
               Evidence title
             </label>
@@ -372,7 +403,34 @@ function EvidenceSubmission() {
           <Send className="h-4 w-4" />
           Validate evidence submission
         </button>
-      </form>
+        </form>
+      ) : (
+        <section
+          aria-labelledby="project-reference-title"
+          role="alert"
+          className="rounded-lg border border-warning/40 bg-card p-5 sm:p-7"
+        >
+          <div className="flex items-start gap-3">
+            <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-warning" />
+            <div className="min-w-0">
+              <h2 id="project-reference-title" className="font-semibold">
+                A valid project reference is required
+              </h2>
+              <p className="mt-2 text-sm leading-6 text-muted-foreground">
+                {search.project
+                  ? "The project reference in this link is not recognized. No evidence draft can be validated for it."
+                  : "Open a project’s detail page and select Contribute Evidence. This form does not accept a manually entered Project ID."}
+              </p>
+              <p className="mt-2 text-xs leading-5 text-muted-foreground">
+                Nothing has been stored, transmitted or submitted.
+              </p>
+              <Button asChild className="mt-5 w-full sm:w-auto">
+                <Link to="/projects">Choose a project</Link>
+              </Button>
+            </div>
+          </div>
+        </section>
+      )}
 
       <section aria-labelledby="lifecycle-title" className="space-y-4 pt-2">
         <div className="space-y-2">
