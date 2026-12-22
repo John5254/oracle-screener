@@ -1,5 +1,6 @@
 
 import { createFileRoute } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
 import { useState, type FormEvent } from "react";
 import { bootstrapOracleAdmin } from "@/lib/admin-bootstrap.functions";
 
@@ -14,6 +15,8 @@ export const Route = createFileRoute("/admin/bootstrap")({
 });
 
 function AdminBootstrap() {
+  const bootstrapFn = useServerFn(bootstrapOracleAdmin);
+
   const [secret, setSecret] = useState("");
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
@@ -29,7 +32,7 @@ function AdminBootstrap() {
     setSuccess(false);
 
     try {
-      const result = await bootstrapOracleAdmin({
+      const result = await bootstrapFn({
         data: { secret: secret.trim() },
       });
 
@@ -89,7 +92,9 @@ function AdminBootstrap() {
             disabled={loading || !secret.trim()}
             className="w-full rounded-lg bg-primary px-4 py-3 text-sm font-semibold text-white transition-opacity disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {loading ? "Configuring administrator..." : "Configure administrator"}
+            {loading
+              ? "Configuring administrator..."
+              : "Configure administrator"}
           </button>
         </form>
 
