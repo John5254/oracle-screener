@@ -1,8 +1,12 @@
 import type { ReactNode } from "react";
 import { AlertTriangle, Inbox, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import type { ReviewStatus } from "@/lib/projects";
-import { STATUS_META } from "@/lib/projects";
+import {
+  LISTING_STATUS_META,
+  VERIFICATION_STATUS_META,
+  type ListingStatus,
+  type VerificationStatus,
+} from "@/lib/projects";
 
 export function PageHeader({ title, subtitle, children }: { title: string; subtitle?: string; children?: ReactNode }) {
   return (
@@ -86,14 +90,52 @@ export function Change({ value }: { value: number | undefined | null }) {
   );
 }
 
-export function StatusBadge({ status }: { status: ReviewStatus }) {
+export function ListingStatusBadge({ status }: { status: ListingStatus }) {
   const cls =
-    status === "verified" ? "border-primary/50 bg-primary/10 text-primary-hover" : status === "under_review" ? "border-warning/40 bg-warning/5 text-warning" : "border-down/40 bg-down/5 text-down";
+    status === "published"
+      ? "border-positive/40 bg-positive/5 text-positive"
+      : status === "under_review"
+        ? "border-warning/40 bg-warning/5 text-warning"
+        : "border-down/40 bg-down/5 text-down";
+
   return (
-    <span title={STATUS_META[status].desc} className={cn("inline-flex shrink-0 items-center whitespace-nowrap rounded-sm border px-2 py-1 text-[10px] font-semibold uppercase tracking-wide", cls)}>
-      {STATUS_META[status].label}
+    <span title={LISTING_STATUS_META[status].desc} className={cn("inline-flex shrink-0 items-center whitespace-nowrap rounded-sm border px-2 py-1 text-[10px] font-semibold uppercase tracking-wide", cls)}>
+      {LISTING_STATUS_META[status].label}
     </span>
   );
+}
+
+export function VerificationStatusBadge({ status }: { status: VerificationStatus }) {
+  const cls =
+    status === "verified"
+      ? "border-positive/40 bg-positive/5 text-positive"
+      : status === "partially_verified"
+        ? "border-primary/40 bg-primary/5 text-primary-hover"
+        : "border-border bg-muted text-muted-foreground";
+
+  return (
+    <span title={VERIFICATION_STATUS_META[status].desc} className={cn("inline-flex shrink-0 items-center whitespace-nowrap rounded-sm border px-2 py-1 text-[10px] font-semibold uppercase tracking-wide", cls)}>
+      {VERIFICATION_STATUS_META[status].label}
+    </span>
+  );
+}
+
+// Compatibility component for existing call sites.
+// New directory code should use the explicit badge components above.
+export function StatusBadge({
+  status,
+}: {
+  status: ListingStatus | VerificationStatus;
+}) {
+  if (status === "partially_verified") {
+    return <VerificationStatusBadge status={status} />;
+  }
+
+  if (status === "verified") {
+    return <VerificationStatusBadge status={status} />;
+  }
+
+  return <ListingStatusBadge status={status} />;
 }
 
 export function TokenIcon({ src, symbol, size = "h-8 w-8" }: { src?: string | undefined; symbol: string; size?: string }) {
