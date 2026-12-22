@@ -1,5 +1,6 @@
 
 import { cert, getApps, initializeApp } from "firebase-admin/app";
+import { getAuth } from "firebase-admin/auth";
 import { getFirestore } from "firebase-admin/firestore";
 
 /**
@@ -7,7 +8,7 @@ import { getFirestore } from "firebase-admin/firestore";
  * Never import this module into browser-facing code.
  */
 
-export function getAdminDb() {
+function getAdminApp() {
   const projectId = process.env.FIREBASE_ADMIN_PROJECT_ID;
   const clientEmail = process.env.FIREBASE_ADMIN_CLIENT_EMAIL;
   const privateKey = process.env.FIREBASE_ADMIN_PRIVATE_KEY?.replace(
@@ -25,7 +26,7 @@ export function getAdminDb() {
     (app) => app.name === "oracle-screener-admin",
   );
 
-  const app =
+  return (
     existingApp ??
     initializeApp(
       {
@@ -37,7 +38,14 @@ export function getAdminDb() {
         projectId,
       },
       "oracle-screener-admin",
-    );
+    )
+  );
+}
 
-  return getFirestore(app);
+export function getAdminDb() {
+  return getFirestore(getAdminApp());
+}
+
+export function getAdminAuth() {
+  return getAuth(getAdminApp());
 }
