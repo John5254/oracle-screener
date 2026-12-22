@@ -1,7 +1,15 @@
-// Directory data model. Prepared for Firestore: a `projects` collection with these fields,
-// written only by the moderation tools. Until it is connected, the entries below are
-// clearly labelled SAMPLE listings and are not real reviews.
-export type ReviewStatus = "verified" | "under_review" | "rejected";
+// ORACLE project directory data model.
+// Listing status, verification status and risk flags are independent.
+
+export type ListingStatus =
+  | "under_review"
+  | "published"
+  | "rejected";
+
+export type VerificationStatus =
+  | "unverified"
+  | "partially_verified"
+  | "verified";
 
 export type Project = {
   id: string;
@@ -14,49 +22,136 @@ export type Project = {
   website: string;
   category: string;
   socials: { label: string; url: string }[];
-  status: ReviewStatus;
+
+  listingStatus: ListingStatus;
+  verificationStatus: VerificationStatus;
+  isFlagged: boolean;
+
   approvedAt: string | null;
   sample: true;
 };
 
-export const CATEGORIES = ["DeFi", "Infrastructure", "Gaming", "Stablecoin", "Exchange"];
+export const CATEGORIES = [
+  "DeFi",
+  "Infrastructure",
+  "Gaming",
+  "Stablecoin",
+  "Exchange",
+];
 
-export const STATUS_META: Record<ReviewStatus, { label: string; desc: string }> = {
-  verified: { label: "Verified", desc: "Reviewed and approved by the ONS team." },
-  under_review: { label: "Under Review", desc: "Awaiting assessment." },
-  rejected: { label: "Rejected", desc: "Not approved." },
+export const LISTING_STATUS_META: Record<
+  ListingStatus,
+  { label: string; desc: string }
+> = {
+  under_review: {
+    label: "Under Review",
+    desc: "Submitted and awaiting ORACLE review.",
+  },
+  published: {
+    label: "Published",
+    desc: "Approved for inclusion in the public directory.",
+  },
+  rejected: {
+    label: "Rejected",
+    desc: "Not approved for publication.",
+  },
 };
 
-// Well-known public tokens used purely to demonstrate the listing layout.
-export function getProjectById(id: string | undefined): Project | undefined {
+export const VERIFICATION_STATUS_META: Record<
+  VerificationStatus,
+  { label: string; desc: string }
+> = {
+  unverified: {
+    label: "Unverified",
+    desc: "No completed ORACLE verification assessment.",
+  },
+  partially_verified: {
+    label: "Partially Verified",
+    desc: "Some verification requirements have been assessed.",
+  },
+  verified: {
+    label: "Verified",
+    desc: "Completed the applicable ORACLE verification requirements.",
+  },
+};
+
+// Sample projects are for layout demonstration only.
+// They are not real ORACLE assessments or endorsements.
+
+export function getProjectById(
+  id: string | undefined,
+): Project | undefined {
   if (!id) return undefined;
   return SAMPLE_PROJECTS.find((project) => project.id === id);
 }
 
 export const SAMPLE_PROJECTS: Project[] = [
   {
-    id: "uniswap", name: "Uniswap", description: "Decentralized exchange protocol for automated token swaps on Ethereum and other EVM networks.",
-    chain: "ethereum", symbol: "UNI", contract: "0x1f9840a85d5af5bf1d1762f925bdaddc4201f984", website: "https://uniswap.org",
-    category: "Exchange", socials: [{ label: "X", url: "https://x.com/Uniswap" }], status: "verified", approvedAt: null, sample: true,
+    id: "uniswap",
+    name: "Uniswap",
+    description:
+      "Decentralized exchange protocol for automated token swaps on Ethereum and other EVM networks.",
+    chain: "ethereum",
+    symbol: "UNI",
+    contract: "0x1f9840a85d5af5bf1d1762f925bdaddc4201f984",
+    website: "https://uniswap.org",
+    category: "Exchange",
+    socials: [{ label: "X", url: "https://x.com/Uniswap" }],
+    listingStatus: "published",
+    verificationStatus: "unverified",
+    isFlagged: false,
+    approvedAt: null,
+    sample: true,
   },
   {
-    id: "chainlink", name: "Chainlink", description: "Decentralized oracle network providing external data to smart contracts.",
-    chain: "ethereum", symbol: "LINK", contract: "0x514910771af9ca656af840dff83e8264ecf986ca", website: "https://chain.link",
-    category: "Infrastructure", socials: [{ label: "X", url: "https://x.com/chainlink" }], status: "verified", approvedAt: null, sample: true,
+    id: "chainlink",
+    name: "Chainlink",
+    description:
+      "Decentralized oracle network providing external data to smart contracts.",
+    chain: "ethereum",
+    symbol: "LINK",
+    contract: "0x514910771af9ca656af840dff83e8264ecf986ca",
+    website: "https://chain.link",
+    category: "Infrastructure",
+    socials: [{ label: "X", url: "https://x.com/chainlink" }],
+    listingStatus: "published",
+    verificationStatus: "unverified",
+    isFlagged: false,
+    approvedAt: null,
+    sample: true,
   },
   {
-    id: "jupiter", name: "Jupiter", description: "Liquidity aggregator routing swaps across Solana decentralized exchanges.",
-    chain: "solana", symbol: "JUP", contract: "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN", website: "https://jup.ag",
-    category: "DeFi", socials: [{ label: "X", url: "https://x.com/JupiterExchange" }], status: "under_review", approvedAt: null, sample: true,
+    id: "jupiter",
+    name: "Jupiter",
+    description:
+      "Liquidity aggregator routing swaps across Solana decentralized exchanges.",
+    chain: "solana",
+    symbol: "JUP",
+    contract: "JUPyiw rYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN".replace(" ", ""),
+    website: "https://jup.ag",
+    category: "DeFi",
+    socials: [{ label: "X", url: "https://x.com/JupiterExchange" }],
+    listingStatus: "under_review",
+    verificationStatus: "unverified",
+    isFlagged: false,
+    approvedAt: null,
+    sample: true,
   },
   {
-    id: "aerodrome", name: "Aerodrome", description: "Liquidity and trading hub on the Base network.",
-    chain: "base", symbol: "AERO", contract: "0x940181a94a35a4569e4529a3cdfb74e38fd98631", website: "https://aerodrome.finance",
-    category: "DeFi", socials: [{ label: "X", url: "https://x.com/AerodromeFi" }], status: "under_review", approvedAt: null, sample: true,
-  },
-  {
-    id: "example-rejected", name: "Example Rejected Listing", description: "Placeholder demonstrating how a rejected submission appears. Not a real project.",
-    chain: "bsc", symbol: "EXMPL", contract: "0x0000000000000000000000000000000000000000", website: "https://example.com",
-    category: "Gaming", socials: [], status: "rejected", approvedAt: null, sample: true,
+    id: "aerodrome",
+    name: "Aerodrome",
+    description:
+      "Liquidity and trading hub on the Base network.",
+    chain: "base",
+    symbol: "AERO",
+    contract: "0x940181a94a35a4569e4529a3cdfb74e38fd98631",
+    website: "https://aerodrome.finance",
+    category: "DeFi",
+    socials: [{ label: "X", url: "https://x.com/AerodromeFi" }],
+    listingStatus: "under_review",
+    verificationStatus: "unverified",
+    isFlagged: false,
+    approvedAt: null,
+    sample: true,
   },
 ];
