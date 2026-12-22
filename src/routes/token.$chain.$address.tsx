@@ -65,17 +65,17 @@ function TokenDetail() {
         </dl></Panel>
       </div>
       <Panel title="Available trading pairs" className="mt-6"><ul className="divide-y divide-border">{pairs.map((p) => <li key={p.pairAddress}><Button variant="ghost" aria-pressed={pair.pairAddress === p.pairAddress} className="grid h-auto w-full grid-cols-[minmax(0,1fr)_auto] justify-between gap-3 rounded-none px-4 py-4 text-left text-xs sm:px-5" onClick={() => { setSelected(p.pairAddress); setChartOpen(false); }}><span className="min-w-0 truncate">{p.baseToken.symbol}/{p.quoteToken.symbol} · {p.dexId}</span><span className="shrink-0 font-mono text-muted-foreground">Liq {fmtUsd(p.liquidity?.usd)}</span></Button></li>)}</ul></Panel>
-      {directoryProject && <Panel title="Evidence" className="mt-6">
-        <div className="grid items-center gap-5 p-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:p-5">
-          <div className="min-w-0">
-            <div className="mb-3"><SampleTag /></div>
-            <p className="text-sm font-semibold">Contribute evidence for {directoryProject.name}</p>
-            <p className="mt-2 max-w-2xl text-xs leading-5 text-muted-foreground">Evidence supports assessment of this illustrative directory listing. Submission does not guarantee acceptance, verification or a particular score. Drafts are validated locally and are not saved or transmitted.</p>
-          </div>
-          <Button asChild className="w-full sm:w-auto"><Link to="/evidence-submit" search={{ project: directoryProject.id }}><FilePlus2 /> Contribute Evidence</Link></Button>
-        </div>
-      </Panel>}
       <p className="mt-5 text-xs leading-5 text-muted-foreground">Market data is provided by DexScreener, not an ONS endorsement. Prices can change quickly and liquidity may be limited.</p>
     </>}
+    {directoryProject && <Panel title="Evidence" className="mt-6">
+      <div className="grid items-center gap-5 p-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:p-5">
+        <div className="min-w-0">
+          <div className="mb-3"><SampleTag /></div>
+          <p className="text-sm font-semibold">Contribute evidence for {directoryProject.name}</p>
+          <p className="mt-2 max-w-2xl text-xs leading-5 text-muted-foreground">Evidence supports assessment of this illustrative directory listing. Submission does not guarantee acceptance, verification or a particular score. Drafts are validated locally and are not saved or transmitted.</p>
+        </div>
+        <Button asChild className="w-full sm:w-auto"><Link to="/evidence-submit" search={{ project: directoryProject.id }}><FilePlus2 /> Contribute Evidence</Link></Button>
+      </div>
+    </Panel>}
   </div>;
 }
