@@ -1,8 +1,6 @@
 
 import { createServerFn } from "@tanstack/react-start";
-import { getAdminAuth, getAdminDb } from "./firebase-admin";
 import { randomUUID, timingSafeEqual } from "node:crypto";
-import { Timestamp } from "firebase-admin/firestore";
 
 export const bootstrapOracleAdmin = createServerFn({
   method: "POST",
@@ -49,9 +47,17 @@ export const bootstrapOracleAdmin = createServerFn({
       throw new Error("Invalid bootstrap credentials.");
     }
 
+    // Load Firebase Admin only inside the server handler.
+    const { getAdminAuth, getAdminDb } =
+      await import("./firebase-admin");
+
+    const { Timestamp } =
+      await import("firebase-admin/firestore");
+
     const auth = getAdminAuth();
     const db = getAdminDb();
 
+    // Verify the configured administrator account.
     const user = await auth.getUser(adminUid);
 
     if (user.disabled) {
@@ -64,6 +70,7 @@ export const bootstrapOracleAdmin = createServerFn({
 
     const requestId = randomUUID();
 
+    // Atomically prevent multiple bootstrap attempts.
     await db.runTransaction(async (transaction) => {
       const lock = await transaction.get(lockRef);
 
@@ -82,12 +89,14 @@ export const bootstrapOracleAdmin = createServerFn({
     });
 
     try {
+      // Preserve existing custom claims.
       await auth.setCustomUserClaims(adminUid, {
         ...user.customClaims,
         admin: true,
         oracleRole: "admin",
       });
     } catch {
+      // Release this request's lock if claim assignment fails.
       await db.runTransaction(async (transaction) => {
         const lock = await transaction.get(lockRef);
 
@@ -103,7 +112,7 @@ export const bootstrapOracleAdmin = createServerFn({
 
     return {
       success: true,
-      message: "The first ORACLE administrator has been configured.",
+      message:
+        "The first ORACLE administrator has been configured.",
     };
   });
-  
