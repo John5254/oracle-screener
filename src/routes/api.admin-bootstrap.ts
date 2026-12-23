@@ -128,10 +128,7 @@ export const Route = createFileRoute("/api/admin-bootstrap")({
             message: "The first ORACLE administrator has been configured.",
           });
         } catch (error) {
-          console.error(
-            "ORACLE admin bootstrap failed:",
-            error instanceof Error ? error.message : "Unknown error",
-          );
+          console.error("ORACLE admin bootstrap failed:", error);
 
           return Response.json(
             { message: "Administrator setup failed. Please try again." },
