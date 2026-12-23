@@ -1,8 +1,6 @@
 
 import { createFileRoute } from "@tanstack/react-router";
-import { useServerFn } from "@tanstack/react-start";
 import { useState, type FormEvent } from "react";
-import { bootstrapOracleAdmin } from "@/lib/admin-bootstrap.functions";
 
 export const Route = createFileRoute("/admin/bootstrap")({
   head: () => ({
@@ -15,8 +13,6 @@ export const Route = createFileRoute("/admin/bootstrap")({
 });
 
 function AdminBootstrap() {
-  const bootstrapFn = useServerFn(bootstrapOracleAdmin);
-
   const [secret, setSecret] = useState("");
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
@@ -32,12 +28,30 @@ function AdminBootstrap() {
     setSuccess(false);
 
     try {
-      const result = await bootstrapFn({
-        data: { secret: secret.trim() },
+      const response = await fetch("/api/admin-bootstrap", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ secret: secret.trim() }),
       });
 
+      const result: {
+        success?: boolean;
+        message?: string;
+      } = await response.json();
+
+      if (!response.ok || result.success !== true) {
+        throw new Error(
+          result.message || "Administrator setup failed. Please try again.",
+        );
+      }
+
       setSuccess(true);
-      setMessage(result.message);
+      setMessage(
+        result.message ||
+          "The first ORACLE administrator has been configured.",
+      );
       setSecret("");
     } catch (error) {
       setMessage(
