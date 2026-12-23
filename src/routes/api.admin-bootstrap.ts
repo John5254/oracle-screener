@@ -81,7 +81,7 @@ export const Route = createFileRoute("/api/admin-bootstrap")({
           }
 
           const { getAdminAuth } =
-            await import("../lib/firebase-admin");
+            await import("../lib/firebase-admin-auth");
 
           const auth = getAdminAuth();
           const user = await auth.getUser(adminUid);
