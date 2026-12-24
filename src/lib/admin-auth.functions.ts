@@ -24,6 +24,7 @@ const ALLOWED_DIAGNOSTICS = [
   "ORACLE_ADMIN_PRIVATE_KEY_FORMAT_INVALID",
   "ORACLE_ADMIN_PRIVATE_KEY_PARSE_FAILED",
   "ORACLE_ADMIN_APP_INIT_FAILED",
+  "ORACLE_ADMIN_AUTH_INIT_FAILED",
 ];
 
 export const verifyAdminIdentity = createServerFn({
@@ -59,11 +60,11 @@ export const verifyAdminIdentity = createServerFn({
           message.startsWith(`${code}:`),
       );
 
-      const code =
-        diagnostic === "ORACLE_ADMIN_APP_INIT_FAILED" &&
-        message.startsWith(`${diagnostic}:`)
+      const code = diagnostic
+        ? message.startsWith(`${diagnostic}:`)
           ? message
-          : diagnostic ?? "ORACLE_ADMIN_APP_INIT_FAILED";
+          : diagnostic
+        : "ORACLE_ADMIN_INIT_UNKNOWN";
 
       console.error("ORACLE_ADMIN_INIT_DIAGNOSTIC:", code);
 
