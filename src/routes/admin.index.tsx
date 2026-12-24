@@ -5,11 +5,21 @@ import { onAuthStateChanged, signOut } from "firebase/auth";
 import { auth } from "../lib/firebase";
 import { verifyAdminIdentity } from "../lib/admin-auth.functions";
 
-type AdminRole =
-  | "super_admin"
-  | "admin"
-  | "professional_reviewer"
-  | "evidence_moderator";
+const ALLOWED_ROLES = [
+  "super_admin",
+  "admin",
+  "professional_reviewer",
+  "evidence_moderator",
+] as const;
+
+type AdminRole = (typeof ALLOWED_ROLES)[number];
+
+function isAdminRole(value: unknown): value is AdminRole {
+  return (
+    typeof value === "string" &&
+    ALLOWED_ROLES.includes(value as AdminRole)
+  );
+}
 
 export const Route = createFileRoute("/admin/")({
   component: AdminDashboard,
@@ -30,6 +40,8 @@ function AdminDashboard() {
       if (!active) return;
 
       if (!user) {
+        setRole(null);
+        setEmail("");
         setLoading(false);
         await navigate({ to: "/admin/login", replace: true });
         return;
@@ -47,7 +59,7 @@ function AdminDashboard() {
           verifyAdminIdentity({ data: { idToken } }),
           new Promise<never>((_, reject) => {
             timeout = setTimeout(
-              () => reject(new Error("Verification timed out.")),
+              () => reject(new Error("ORACLE_ADMIN_VERIFICATION_TIMEOUT")),
               15000,
             );
           }),
@@ -55,12 +67,28 @@ function AdminDashboard() {
 
         if (!active) return;
 
-        setRole(result.role as AdminRole);
+        if (!result.ok) {
+          throw new Error(result.code);
+        }
+
+        if (!isAdminRole(result.role)) {
+          throw new Error("ORACLE_ROLE_UNAUTHORIZED");
+        }
+
+        setRole(result.role);
         setEmail(result.email ?? user.email ?? "");
       } catch (err) {
         console.error("Admin authorization failed:", err);
 
+        try {
+          await signOut(auth);
+        } catch (signOutError) {
+          console.error("Failed to clear unauthorized session:", signOutError);
+        }
+
         if (active) {
+          setRole(null);
+          setEmail("");
           setError(
             "Administrator verification failed. Please sign in again.",
           );
@@ -78,8 +106,11 @@ function AdminDashboard() {
   }, [navigate]);
 
   async function handleLogout() {
-    await signOut(auth);
-    await navigate({ to: "/admin/login", replace: true });
+    try {
+      await signOut(auth);
+    } finally {
+      await navigate({ to: "/admin/login", replace: true });
+    }
   }
 
   if (loading) {
@@ -99,7 +130,10 @@ function AdminDashboard() {
           <h1 className="text-xl font-bold text-white">
             Access verification failed
           </h1>
-          <p className="mt-3 text-sm text-[#C7CBD6]">
+          <p
+            role="alert"
+            className="mt-3 text-sm text-[#C7CBD6]"
+          >
             {error || "Your administrator access could not be verified."}
           </p>
           <button
