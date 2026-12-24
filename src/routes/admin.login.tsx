@@ -16,18 +16,28 @@ const ALLOWED_ROLES = [
 const SERVER_ERROR_MESSAGES: Record<string, string> = {
   ORACLE_ADMIN_ENV_MISSING:
     "One or more Firebase Admin environment variables are missing.",
+
   ORACLE_ADMIN_PROJECT_MISMATCH:
     "The Firebase Admin project ID does not match oracle-screener.",
+
   ORACLE_ADMIN_CLIENT_EMAIL_INVALID:
     "The Firebase Admin service account email is invalid.",
+
   ORACLE_ADMIN_PRIVATE_KEY_FORMAT_INVALID:
     "The Firebase Admin private key format is invalid.",
-  ORACLE_ADMIN_INITIALIZATION_FAILED:
-    "Firebase Admin could not initialize. Check the service account credentials.",
+
+  ORACLE_ADMIN_PRIVATE_KEY_PARSE_FAILED:
+    "Firebase Admin cannot parse the private key. Check the downloaded service-account key.",
+
+  ORACLE_ADMIN_APP_INIT_FAILED:
+    "Firebase Admin initialization failed. Diagnostic details:",
+
   ORACLE_TOKEN_VERIFICATION_ERROR:
     "Firebase could not verify your account token. Check the server Firebase project configuration.",
+
   ORACLE_ROLE_MISSING:
     "Your account does not have a valid ORACLE administrator role.",
+
   ORACLE_ADMIN_CLAIM_INVALID:
     "Your ORACLE role and administrator claims do not match.",
 };
@@ -84,9 +94,12 @@ function AdminLoginPage() {
 
       await navigate({ to: "/admin" });
     } catch (err) {
+      const serverError =
+        err instanceof Error ? err.message : String(err);
+
       console.error("ORACLE admin login failure:", {
         stage,
-        message: err instanceof Error ? err.message : String(err),
+        message: serverError,
       });
 
       setPassword("");
@@ -134,15 +147,31 @@ function AdminLoginPage() {
           );
         }
 
-        const serverError =
-          err instanceof Error ? err.message : "";
+        const diagnosticCode = serverError.split(":")[0];
 
-        setError(
-          SERVER_ERROR_MESSAGES[serverError] ??
-            `ORACLE administrator verification failed. Diagnostic: ${
-              serverError || "UNKNOWN_ERROR"
-            }.`,
-        );
+        const message =
+          SERVER_ERROR_MESSAGES[diagnosticCode];
+
+        if (
+          diagnosticCode === "ORACLE_ADMIN_APP_INIT_FAILED" &&
+          serverError.includes(":")
+        ) {
+          const details = serverError.slice(
+            "ORACLE_ADMIN_APP_INIT_FAILED:".length,
+          );
+
+          setError(
+            `${message} ${details}`,
+          );
+        } else {
+          setError(
+            message
+              ? `${message}`
+              : `ORACLE administrator verification failed. Diagnostic: ${
+                  serverError || "UNKNOWN_ERROR"
+                }.`,
+          );
+        }
       }
     } finally {
       setLoading(false);
