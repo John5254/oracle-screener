@@ -26,7 +26,7 @@ export const verifyAdminIdentity = createServerFn({
       data === null ||
       !("idToken" in data) ||
       typeof data.idToken !== "string" ||
-      data.idToken.length === 0 ||
+      !data.idToken ||
       data.idToken.length > 10_000
     ) {
       throw new Error("Invalid authentication token.");
@@ -41,12 +41,24 @@ export const verifyAdminIdentity = createServerFn({
       const adminModule = await import("./firebase-admin-auth");
       adminAuth = adminModule.getAdminAuth();
     } catch (error) {
-      const code =
-        error instanceof Error ? error.message : "UNKNOWN";
+      const message =
+        error instanceof Error ? error.message : "";
+
+      const allowedCodes = [
+        "ORACLE_ADMIN_ENV_MISSING",
+        "ORACLE_ADMIN_PROJECT_MISMATCH",
+        "ORACLE_ADMIN_CLIENT_EMAIL_INVALID",
+        "ORACLE_ADMIN_PRIVATE_KEY_FORMAT_INVALID",
+        "ORACLE_ADMIN_INITIALIZATION_FAILED",
+      ];
+
+      const code = allowedCodes.includes(message)
+        ? message
+        : "ORACLE_ADMIN_INITIALIZATION_FAILED";
 
       console.error("ORACLE_ADMIN_INIT_DIAGNOSTIC:", code);
 
-      throw new Error(code);
+      return { ok: false as const, code };
     }
 
     let decodedToken;
@@ -62,23 +74,33 @@ export const verifyAdminIdentity = createServerFn({
         error instanceof Error ? error.message : "UNKNOWN",
       );
 
-      throw new Error("ORACLE_TOKEN_VERIFICATION_ERROR");
+      return {
+        ok: false as const,
+        code: "ORACLE_TOKEN_VERIFICATION_ERROR",
+      };
     }
 
     const role = decodedToken.oracleRole;
 
     if (!isAdminRole(role)) {
-      throw new Error("ORACLE_ROLE_MISSING");
+      return {
+        ok: false as const,
+        code: "ORACLE_ROLE_MISSING",
+      };
     }
 
     const requiresAdminClaim =
       role === "super_admin" || role === "admin";
 
     if (decodedToken.admin !== requiresAdminClaim) {
-      throw new Error("ORACLE_ADMIN_CLAIM_INVALID");
+      return {
+        ok: false as const,
+        code: "ORACLE_ADMIN_CLAIM_INVALID",
+      };
     }
 
     return {
+      ok: true as const,
       uid: decodedToken.uid,
       email: decodedToken.email ?? null,
       role,
