@@ -16,28 +16,24 @@ const ALLOWED_ROLES = [
 const SERVER_ERROR_MESSAGES: Record<string, string> = {
   ORACLE_ADMIN_ENV_MISSING:
     "One or more Firebase Admin environment variables are missing.",
-
   ORACLE_ADMIN_PROJECT_MISMATCH:
     "The Firebase Admin project ID does not match oracle-screener.",
-
   ORACLE_ADMIN_CLIENT_EMAIL_INVALID:
     "The Firebase Admin service account email is invalid.",
-
   ORACLE_ADMIN_PRIVATE_KEY_FORMAT_INVALID:
     "The Firebase Admin private key format is invalid.",
-
   ORACLE_ADMIN_PRIVATE_KEY_PARSE_FAILED:
-    "Firebase Admin cannot parse the private key. Check the downloaded service-account key.",
-
+    "Firebase Admin cannot parse the private key.",
   ORACLE_ADMIN_APP_INIT_FAILED:
-    "Firebase Admin initialization failed. Diagnostic details:",
-
+    "Firebase Admin app initialization failed.",
+  ORACLE_ADMIN_AUTH_INIT_FAILED:
+    "Firebase Admin authentication initialization failed.",
+  ORACLE_ADMIN_INIT_UNKNOWN:
+    "Firebase Admin initialization failed.",
   ORACLE_TOKEN_VERIFICATION_ERROR:
-    "Firebase could not verify your account token. Check the server Firebase project configuration.",
-
+    "Firebase could not verify your account token.",
   ORACLE_ROLE_MISSING:
     "Your account does not have a valid ORACLE administrator role.",
-
   ORACLE_ADMIN_CLAIM_INVALID:
     "Your ORACLE role and administrator claims do not match.",
 };
@@ -81,7 +77,13 @@ function AdminLoginPage() {
       });
 
       if (!result.ok) {
-        throw new Error(result.code);
+        const details = "details" in result ? result.details : undefined;
+
+        const diagnosticText = details
+          ? `${result.code} | ${details.name} | ${details.code} | ${details.message}`
+          : result.code;
+
+        throw new Error(diagnosticText);
       }
 
       if (
@@ -117,61 +119,30 @@ function AdminLoginPage() {
           code === "auth/wrong-password" ||
           code === "auth/user-not-found"
         ) {
-          setError(
-            "Firebase rejected the email or password. Check your credentials.",
-          );
+          setError("Firebase rejected the email or password.");
         } else if (code === "auth/too-many-requests") {
-          setError(
-            "Too many sign-in attempts. Please wait before trying again.",
-          );
+          setError("Too many sign-in attempts. Please wait.");
         } else if (code === "auth/network-request-failed") {
-          setError(
-            "Network error. Check your internet connection and try again.",
-          );
+          setError("Network error. Check your internet connection.");
         } else if (code === "auth/operation-not-allowed") {
-          setError(
-            "Email and password sign-in is not enabled in Firebase Authentication.",
-          );
+          setError("Email and password sign-in is not enabled.");
         } else {
-          setError(
-            "Firebase sign-in failed. Check your credentials and try again.",
-          );
+          setError("Firebase sign-in failed. Check your credentials.");
         }
       } else {
         try {
           await signOut(auth);
         } catch (signOutError) {
-          console.error(
-            "Failed to clear unauthorized session:",
-            signOutError,
-          );
+          console.error("Failed to clear unauthorized session:", signOutError);
         }
 
-        const diagnosticCode = serverError.split(":")[0];
+        const diagnosticCode = serverError.split(/[ |:]/)[0];
 
-        const message =
-          SERVER_ERROR_MESSAGES[diagnosticCode];
+        const friendlyMessage =
+          SERVER_ERROR_MESSAGES[diagnosticCode] ??
+          "ORACLE administrator verification failed.";
 
-        if (
-          diagnosticCode === "ORACLE_ADMIN_APP_INIT_FAILED" &&
-          serverError.includes(":")
-        ) {
-          const details = serverError.slice(
-            "ORACLE_ADMIN_APP_INIT_FAILED:".length,
-          );
-
-          setError(
-            `${message} ${details}`,
-          );
-        } else {
-          setError(
-            message
-              ? `${message}`
-              : `ORACLE administrator verification failed. Diagnostic: ${
-                  serverError || "UNKNOWN_ERROR"
-                }.`,
-          );
-        }
+        setError(`${friendlyMessage} Diagnostic: ${serverError}`);
       }
     } finally {
       setLoading(false);
@@ -206,34 +177,25 @@ function AdminLoginPage() {
           className="space-y-5 rounded-2xl border border-[#302044] bg-[#151522] p-6 shadow-2xl sm:p-8"
         >
           <div>
-            <label
-              htmlFor="admin-email"
-              className="mb-2 block text-sm font-medium text-white"
-            >
+            <label htmlFor="admin-email" className="mb-2 block text-sm font-medium text-white">
               Email address
             </label>
-
             <input
               id="admin-email"
               type="email"
               autoComplete="username"
-              autoFocus
               required
               value={email}
               onChange={(event) => setEmail(event.target.value)}
               placeholder="Enter your administrator email"
-              className="w-full rounded-lg border border-[#302044] bg-[#080810] px-4 py-3 text-sm text-white outline-none transition focus:border-[#8B2CFF]"
+              className="w-full rounded-lg border border-[#302044] bg-[#080810] px-4 py-3 text-sm text-white outline-none focus:border-[#8B2CFF]"
             />
           </div>
 
           <div>
-            <label
-              htmlFor="admin-password"
-              className="mb-2 block text-sm font-medium text-white"
-            >
+            <label htmlFor="admin-password" className="mb-2 block text-sm font-medium text-white">
               Password
             </label>
-
             <input
               id="admin-password"
               type="password"
@@ -242,7 +204,7 @@ function AdminLoginPage() {
               value={password}
               onChange={(event) => setPassword(event.target.value)}
               placeholder="Enter your password"
-              className="w-full rounded-lg border border-[#302044] bg-[#080810] px-4 py-3 text-sm text-white outline-none transition focus:border-[#8B2CFF]"
+              className="w-full rounded-lg border border-[#302044] bg-[#080810] px-4 py-3 text-sm text-white outline-none focus:border-[#8B2CFF]"
             />
           </div>
 
