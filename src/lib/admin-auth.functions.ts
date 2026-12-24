@@ -17,6 +17,15 @@ function isAdminRole(value: unknown): value is AdminRole {
   );
 }
 
+const ALLOWED_DIAGNOSTICS = [
+  "ORACLE_ADMIN_ENV_MISSING",
+  "ORACLE_ADMIN_PROJECT_MISMATCH",
+  "ORACLE_ADMIN_CLIENT_EMAIL_INVALID",
+  "ORACLE_ADMIN_PRIVATE_KEY_FORMAT_INVALID",
+  "ORACLE_ADMIN_PRIVATE_KEY_PARSE_FAILED",
+  "ORACLE_ADMIN_APP_INIT_FAILED",
+] as const;
+
 export const verifyAdminIdentity = createServerFn({
   method: "POST",
 })
@@ -26,7 +35,7 @@ export const verifyAdminIdentity = createServerFn({
       data === null ||
       !("idToken" in data) ||
       typeof data.idToken !== "string" ||
-      !data.idToken ||
+      data.idToken.length === 0 ||
       data.idToken.length > 10_000
     ) {
       throw new Error("Invalid authentication token.");
@@ -44,21 +53,18 @@ export const verifyAdminIdentity = createServerFn({
       const message =
         error instanceof Error ? error.message : "";
 
-      const allowedCodes = [
-        "ORACLE_ADMIN_ENV_MISSING",
-        "ORACLE_ADMIN_PROJECT_MISMATCH",
-        "ORACLE_ADMIN_CLIENT_EMAIL_INVALID",
-        "ORACLE_ADMIN_PRIVATE_KEY_FORMAT_INVALID",
-        "ORACLE_ADMIN_INITIALIZATION_FAILED",
-      ];
-
-      const code = allowedCodes.includes(message)
+      const code = ALLOWED_DIAGNOSTICS.includes(
+        message as (typeof ALLOWED_DIAGNOSTICS)[number],
+      )
         ? message
-        : "ORACLE_ADMIN_INITIALIZATION_FAILED";
+        : "ORACLE_ADMIN_APP_INIT_FAILED";
 
       console.error("ORACLE_ADMIN_INIT_DIAGNOSTIC:", code);
 
-      return { ok: false as const, code };
+      return {
+        ok: false as const,
+        code,
+      };
     }
 
     let decodedToken;
