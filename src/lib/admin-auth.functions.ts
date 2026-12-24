@@ -17,15 +17,29 @@ function isAdminRole(value: unknown): value is AdminRole {
   );
 }
 
-const ALLOWED_DIAGNOSTICS = [
-  "ORACLE_ADMIN_ENV_MISSING",
-  "ORACLE_ADMIN_PROJECT_MISMATCH",
-  "ORACLE_ADMIN_CLIENT_EMAIL_INVALID",
-  "ORACLE_ADMIN_PRIVATE_KEY_FORMAT_INVALID",
-  "ORACLE_ADMIN_PRIVATE_KEY_PARSE_FAILED",
-  "ORACLE_ADMIN_APP_INIT_FAILED",
-  "ORACLE_ADMIN_AUTH_INIT_FAILED",
-];
+function safeErrorDetails(error: unknown) {
+  if (!(error instanceof Error)) {
+    return {
+      name: "UnknownError",
+      code: "NO_ERROR_CODE",
+      message: "Non-Error exception",
+    };
+  }
+
+  const item = error as Error & { code?: unknown };
+
+  return {
+    name: error.name.replace(/[^a-zA-Z0-9_.-]/g, "").slice(0, 60),
+    code:
+      typeof item.code === "string"
+        ? item.code.replace(/[^a-zA-Z0-9_./-]/g, "").slice(0, 80)
+        : "NO_ERROR_CODE",
+    message: error.message
+      .replace(/-----BEGIN PRIVATE KEY-----[\s\S]*?-----END PRIVATE KEY-----/g, "[REDACTED]")
+      .replace(/[\r\n]+/g, " ")
+      .slice(0, 180),
+  };
+}
 
 export const verifyAdminIdentity = createServerFn({
   method: "POST",
@@ -51,24 +65,15 @@ export const verifyAdminIdentity = createServerFn({
       const adminModule = await import("./firebase-admin-auth");
       adminAuth = adminModule.getAdminAuth();
     } catch (error) {
-      const message =
-        error instanceof Error ? error.message : "";
+      const details = safeErrorDetails(error);
 
-      const diagnostic = ALLOWED_DIAGNOSTICS.find(
-        (code) =>
-          message === code ||
-          message.startsWith(`${code}:`),
-      );
+      console.error("ORACLE_ADMIN_INIT_FAILURE:", details);
 
-      const code = diagnostic
-        ? message.startsWith(`${diagnostic}:`)
-          ? message
-          : diagnostic
-        : "ORACLE_ADMIN_INIT_UNKNOWN";
-
-      console.error("ORACLE_ADMIN_INIT_DIAGNOSTIC:", code);
-
-      return { ok: false as const, code };
+      return {
+        ok: false as const,
+        code: "ORACLE_ADMIN_INIT_UNKNOWN",
+        details,
+      };
     }
 
     let decodedToken;
@@ -79,14 +84,9 @@ export const verifyAdminIdentity = createServerFn({
         true,
       );
     } catch (error) {
-      const item = error as { code?: unknown };
+      const details = safeErrorDetails(error);
 
-      console.error("ORACLE_TOKEN_VERIFICATION_FAILED:", {
-        code:
-          typeof item?.code === "string"
-            ? item.code
-            : "UNKNOWN",
-      });
+      console.error("ORACLE_TOKEN_VERIFICATION_FAILED:", details);
 
       return {
         ok: false as const,
