@@ -29,30 +29,44 @@ export const verifyAdminIdentity = createServerFn({
       data.idToken.length === 0 ||
       data.idToken.length > 10_000
     ) {
-      throw new Error("A valid Firebase ID token is required.");
+      throw new Error("Invalid authentication token.");
     }
 
     return { idToken: data.idToken };
   })
   .handler(async ({ data }) => {
-    const { getAdminAuth } = await import("./firebase-admin-auth");
+    let adminAuth;
 
-    const decodedToken = await getAdminAuth().verifyIdToken(
-      data.idToken,
-      true,
-    );
+    try {
+      const adminModule = await import("./firebase-admin-auth");
+      adminAuth = adminModule.getAdminAuth();
+    } catch (error) {
+      console.error("ORACLE Firebase Admin initialization failed:", error);
+      throw new Error("ORACLE_SERVER_CONFIG_ERROR");
+    }
+
+    let decodedToken;
+
+    try {
+      decodedToken = await adminAuth.verifyIdToken(data.idToken, true);
+    } catch (error) {
+      console.error("ORACLE Firebase token verification failed:", error);
+      throw new Error("ORACLE_TOKEN_VERIFICATION_ERROR");
+    }
 
     const role = decodedToken.oracleRole;
 
     if (!isAdminRole(role)) {
-      throw new Error("This account has no authorized ORACLE role.");
+      console.error("ORACLE authorization rejected: missing or invalid oracleRole claim.");
+      throw new Error("ORACLE_ROLE_MISSING");
     }
 
     const requiresAdminClaim =
       role === "super_admin" || role === "admin";
 
     if (decodedToken.admin !== requiresAdminClaim) {
-      throw new Error("Administrator claims are invalid.");
+      console.error("ORACLE authorization rejected: inconsistent admin claim.");
+      throw new Error("ORACLE_ADMIN_CLAIM_INVALID");
     }
 
     return {
