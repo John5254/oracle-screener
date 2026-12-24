@@ -2,7 +2,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import type { FormEvent } from "react";
-import { signInWithEmailAndPassword } from "firebase/auth";
+import { signInWithEmailAndPassword, signOut } from "firebase/auth";
 import { auth } from "../lib/firebase";
 import { verifyAdminIdentity } from "../lib/admin-auth.functions";
 
@@ -33,12 +33,16 @@ function AdminLoginPage() {
     setLoading(true);
     setError("");
 
+    let stage: "firebase_login" | "admin_verification" = "firebase_login";
+
     try {
       const credential = await signInWithEmailAndPassword(
         auth,
         email.trim(),
         password,
       );
+
+      stage = "admin_verification";
 
       const idToken = await credential.user.getIdToken(true);
 
@@ -57,13 +61,49 @@ function AdminLoginPage() {
 
       await navigate({ to: "/admin" });
     } catch (err) {
-      console.error("ORACLE admin login failed:", err);
+      console.error("ORACLE admin login failure:", {
+        stage,
+        code:
+          typeof err === "object" && err !== null && "code" in err
+            ? err.code
+            : undefined,
+        message: err instanceof Error ? err.message : String(err),
+      });
 
       setPassword("");
 
-      setError(
-        "Unable to sign in with an authorized ORACLE account. Check your credentials and access permissions.",
-      );
+      if (stage === "firebase_login") {
+        const code =
+          typeof err === "object" && err !== null && "code" in err
+            ? String(err.code)
+            : "";
+
+        if (
+          code === "auth/invalid-credential" ||
+          code === "auth/wrong-password" ||
+          code === "auth/user-not-found"
+        ) {
+          setError("Firebase rejected the email or password. Check your credentials.");
+        } else if (code === "auth/too-many-requests") {
+          setError("Too many sign-in attempts. Please wait before trying again.");
+        } else if (code === "auth/network-request-failed") {
+          setError("Network error. Check your internet connection and try again.");
+        } else if (code === "auth/operation-not-allowed") {
+          setError("Email and password sign-in is not enabled in Firebase Authentication.");
+        } else {
+          setError("Firebase sign-in failed. Check your credentials and try again.");
+        }
+      } else {
+        try {
+          await signOut(auth);
+        } catch (signOutError) {
+          console.error("Failed to clear unauthorized session:", signOutError);
+        }
+
+        setError(
+          "Firebase sign-in succeeded, but ORACLE administrator verification failed. Your account may not have the required administrator permissions, or server verification may have failed.",
+        );
+      }
     } finally {
       setLoading(false);
     }
