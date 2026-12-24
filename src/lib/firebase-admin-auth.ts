@@ -1,7 +1,30 @@
 
 import { createPrivateKey } from "node:crypto";
-import { cert, getApps, initializeApp } from "firebase-admin/app";
+import {
+  cert,
+  getApps,
+  initializeApp,
+} from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
+
+function getErrorDetails(error: unknown) {
+  const item = error as {
+    name?: unknown;
+    code?: unknown;
+  };
+
+  const name =
+    typeof item?.name === "string"
+      ? item.name.replace(/[^a-zA-Z0-9_.-]/g, "").slice(0, 60)
+      : "UnknownError";
+
+  const code =
+    typeof item?.code === "string"
+      ? item.code.replace(/[^a-zA-Z0-9_./-]/g, "").slice(0, 80)
+      : "NO_ERROR_CODE";
+
+  return { name, code };
+}
 
 function getAdminApp() {
   const projectId = process.env.FIREBASE_ADMIN_PROJECT_ID?.trim();
@@ -30,10 +53,7 @@ function getAdminApp() {
   }
 
   try {
-    createPrivateKey({
-      key: privateKey,
-      format: "pem",
-    });
+    createPrivateKey({ key: privateKey, format: "pem" });
   } catch {
     throw new Error("ORACLE_ADMIN_PRIVATE_KEY_PARSE_FAILED");
   }
@@ -45,27 +65,27 @@ function getAdminApp() {
   if (existingApp) return existingApp;
 
   try {
+    const credential = cert({
+      projectId,
+      clientEmail,
+      privateKey,
+    });
+
     return initializeApp(
       {
-        credential: cert({
-          projectId,
-          clientEmail,
-          privateKey,
-        }),
+        credential,
         projectId,
       },
       "oracle-screener-admin",
     );
   } catch (error) {
-    console.error("ORACLE_ADMIN_APP_INIT_FAILED:", {
-      name: error instanceof Error ? error.name : "Unknown",
-      code:
-        typeof error === "object" && error !== null && "code" in error
-          ? String(error.code)
-          : "UNKNOWN",
-    });
+    const details = getErrorDetails(error);
 
-    throw new Error("ORACLE_ADMIN_APP_INIT_FAILED");
+    console.error("ORACLE_ADMIN_APP_INIT_FAILED:", details);
+
+    throw new Error(
+      `ORACLE_ADMIN_APP_INIT_FAILED:${details.name}:${details.code}`,
+    );
   }
 }
 
