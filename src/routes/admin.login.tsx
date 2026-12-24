@@ -13,6 +13,17 @@ const ALLOWED_ROLES = [
   "evidence_moderator",
 ] as const;
 
+const SERVER_ERROR_MESSAGES: Record<string, string> = {
+  ORACLE_SERVER_CONFIG_ERROR:
+    "Server Firebase Admin configuration is incomplete or invalid.",
+  ORACLE_TOKEN_VERIFICATION_ERROR:
+    "Firebase could not verify your account token. Check the server Firebase project configuration.",
+  ORACLE_ROLE_MISSING:
+    "Your Firebase account does not have a valid ORACLE administrator role.",
+  ORACLE_ADMIN_CLAIM_INVALID:
+    "Your ORACLE role and administrator claims do not match.",
+};
+
 export const Route = createFileRoute("/admin/login")({
   component: AdminLoginPage,
 });
@@ -63,10 +74,6 @@ function AdminLoginPage() {
     } catch (err) {
       console.error("ORACLE admin login failure:", {
         stage,
-        code:
-          typeof err === "object" && err !== null && "code" in err
-            ? err.code
-            : undefined,
         message: err instanceof Error ? err.message : String(err),
       });
 
@@ -83,25 +90,42 @@ function AdminLoginPage() {
           code === "auth/wrong-password" ||
           code === "auth/user-not-found"
         ) {
-          setError("Firebase rejected the email or password. Check your credentials.");
+          setError(
+            "Firebase rejected the email or password. Check your credentials.",
+          );
         } else if (code === "auth/too-many-requests") {
-          setError("Too many sign-in attempts. Please wait before trying again.");
+          setError(
+            "Too many sign-in attempts. Please wait before trying again.",
+          );
         } else if (code === "auth/network-request-failed") {
-          setError("Network error. Check your internet connection and try again.");
+          setError(
+            "Network error. Check your internet connection and try again.",
+          );
         } else if (code === "auth/operation-not-allowed") {
-          setError("Email and password sign-in is not enabled in Firebase Authentication.");
+          setError(
+            "Email and password sign-in is not enabled in Firebase Authentication.",
+          );
         } else {
-          setError("Firebase sign-in failed. Check your credentials and try again.");
+          setError(
+            "Firebase sign-in failed. Check your credentials and try again.",
+          );
         }
       } else {
         try {
           await signOut(auth);
         } catch (signOutError) {
-          console.error("Failed to clear unauthorized session:", signOutError);
+          console.error(
+            "Failed to clear unauthorized session:",
+            signOutError,
+          );
         }
 
+        const serverError =
+          err instanceof Error ? err.message : "";
+
         setError(
-          "Firebase sign-in succeeded, but ORACLE administrator verification failed. Your account may not have the required administrator permissions, or server verification may have failed.",
+          SERVER_ERROR_MESSAGES[serverError] ??
+            "ORACLE administrator verification failed. Check the Vercel function logs.",
         );
       }
     } finally {
