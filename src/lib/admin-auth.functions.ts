@@ -29,13 +29,22 @@ function safeErrorDetails(error: unknown) {
   const item = error as Error & { code?: unknown };
 
   return {
-    name: error.name.replace(/[^a-zA-Z0-9_.-]/g, "").slice(0, 60),
+    name: error.name
+      .replace(/[^a-zA-Z0-9_.-]/g, "")
+      .slice(0, 60),
+
     code:
       typeof item.code === "string"
-        ? item.code.replace(/[^a-zA-Z0-9_./-]/g, "").slice(0, 80)
+        ? item.code
+            .replace(/[^a-zA-Z0-9_./-]/g, "")
+            .slice(0, 80)
         : "NO_ERROR_CODE",
+
     message: error.message
-      .replace(/-----BEGIN PRIVATE KEY-----[\s\S]*?-----END PRIVATE KEY-----/g, "[REDACTED]")
+      .replace(
+        /-----BEGIN PRIVATE KEY-----[\s\S]*?-----END PRIVATE KEY-----/g,
+        "[REDACTED]",
+      )
       .replace(/[\r\n]+/g, " ")
       .slice(0, 180),
   };
@@ -86,7 +95,10 @@ export const verifyAdminIdentity = createServerFn({
     } catch (error) {
       const details = safeErrorDetails(error);
 
-      console.error("ORACLE_TOKEN_VERIFICATION_FAILED:", details);
+      console.error(
+        "ORACLE_TOKEN_VERIFICATION_FAILED:",
+        details,
+      );
 
       return {
         ok: false as const,
@@ -106,7 +118,10 @@ export const verifyAdminIdentity = createServerFn({
     const requiresAdminClaim =
       role === "super_admin" || role === "admin";
 
-    if (decodedToken.admin !== requiresAdminClaim) {
+    if (
+      (requiresAdminClaim && decodedToken.admin !== true) ||
+      (!requiresAdminClaim && decodedToken.admin === true)
+    ) {
       return {
         ok: false as const,
         code: "ORACLE_ADMIN_CLAIM_INVALID",
