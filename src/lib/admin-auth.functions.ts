@@ -41,23 +41,33 @@ export const verifyAdminIdentity = createServerFn({
       const adminModule = await import("./firebase-admin-auth");
       adminAuth = adminModule.getAdminAuth();
     } catch (error) {
-      console.error("ORACLE Firebase Admin initialization failed:", error);
-      throw new Error("ORACLE_SERVER_CONFIG_ERROR");
+      const code =
+        error instanceof Error ? error.message : "UNKNOWN";
+
+      console.error("ORACLE_ADMIN_INIT_DIAGNOSTIC:", code);
+
+      throw new Error(code);
     }
 
     let decodedToken;
 
     try {
-      decodedToken = await adminAuth.verifyIdToken(data.idToken, true);
+      decodedToken = await adminAuth.verifyIdToken(
+        data.idToken,
+        true,
+      );
     } catch (error) {
-      console.error("ORACLE Firebase token verification failed:", error);
+      console.error(
+        "ORACLE_TOKEN_VERIFICATION_FAILED:",
+        error instanceof Error ? error.message : "UNKNOWN",
+      );
+
       throw new Error("ORACLE_TOKEN_VERIFICATION_ERROR");
     }
 
     const role = decodedToken.oracleRole;
 
     if (!isAdminRole(role)) {
-      console.error("ORACLE authorization rejected: missing or invalid oracleRole claim.");
       throw new Error("ORACLE_ROLE_MISSING");
     }
 
@@ -65,7 +75,6 @@ export const verifyAdminIdentity = createServerFn({
       role === "super_admin" || role === "admin";
 
     if (decodedToken.admin !== requiresAdminClaim) {
-      console.error("ORACLE authorization rejected: inconsistent admin claim.");
       throw new Error("ORACLE_ADMIN_CLAIM_INVALID");
     }
 
