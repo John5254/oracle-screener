@@ -1,0 +1,168 @@
+
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useState } from "react";
+import type { FormEvent } from "react";
+import { signInWithEmailAndPassword } from "firebase/auth";
+import { auth } from "../lib/firebase";
+import { verifyAdminIdentity } from "../lib/admin-auth.functions";
+
+const ALLOWED_ROLES = [
+  "super_admin",
+  "admin",
+  "professional_reviewer",
+  "evidence_moderator",
+] as const;
+
+export const Route = createFileRoute("/admin/login")({
+  component: AdminLoginPage,
+});
+
+function AdminLoginPage() {
+  const navigate = useNavigate();
+
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+
+  async function handleLogin(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+
+    if (loading) return;
+
+    setLoading(true);
+    setError("");
+
+    try {
+      const credential = await signInWithEmailAndPassword(
+        auth,
+        email.trim(),
+        password,
+      );
+
+      const idToken = await credential.user.getIdToken(true);
+
+      const result = await verifyAdminIdentity({
+        data: { idToken },
+      });
+
+      if (
+        !result ||
+        !ALLOWED_ROLES.includes(
+          result.role as (typeof ALLOWED_ROLES)[number],
+        )
+      ) {
+        throw new Error("Unauthorized ORACLE account.");
+      }
+
+      await navigate({ to: "/admin" });
+    } catch (err) {
+      console.error("ORACLE admin login failed:", err);
+
+      setPassword("");
+
+      setError(
+        "Unable to sign in with an authorized ORACLE account. Check your credentials and access permissions.",
+      );
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <main className="flex min-h-screen items-center justify-center bg-[#080810] px-4 py-10">
+      <div className="w-full max-w-md">
+        <div className="mb-8 text-center">
+          <img
+            src="/oracle.webp"
+            alt="ORACLE SCREENER"
+            className="mx-auto mb-5 h-16 w-16 object-contain"
+          />
+
+          <p className="text-xs font-semibold uppercase tracking-[0.3em] text-[#B45CFF]">
+            ORACLE SCREENER
+          </p>
+
+          <h1 className="mt-3 text-2xl font-bold text-white">
+            Administrator Access
+          </h1>
+
+          <p className="mt-2 text-sm text-[#C7CBD6]">
+            Secure access for authorized ORACLE personnel.
+          </p>
+        </div>
+
+        <form
+          onSubmit={handleLogin}
+          className="space-y-5 rounded-2xl border border-[#302044] bg-[#151522] p-6 shadow-2xl sm:p-8"
+        >
+          <div>
+            <label
+              htmlFor="admin-email"
+              className="mb-2 block text-sm font-medium text-white"
+            >
+              Email address
+            </label>
+
+            <input
+              id="admin-email"
+              type="email"
+              autoComplete="username"
+              autoFocus
+              required
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              placeholder="Enter your administrator email"
+              className="w-full rounded-lg border border-[#302044] bg-[#080810] px-4 py-3 text-sm text-white outline-none transition focus:border-[#8B2CFF]"
+            />
+          </div>
+
+          <div>
+            <label
+              htmlFor="admin-password"
+              className="mb-2 block text-sm font-medium text-white"
+            >
+              Password
+            </label>
+
+            <input
+              id="admin-password"
+              type="password"
+              autoComplete="current-password"
+              required
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              placeholder="Enter your password"
+              className="w-full rounded-lg border border-[#302044] bg-[#080810] px-4 py-3 text-sm text-white outline-none transition focus:border-[#8B2CFF]"
+            />
+          </div>
+
+          {error && (
+            <p
+              role="alert"
+              className="rounded-lg border border-[#EA3943]/30 bg-[#EA3943]/10 p-3 text-sm text-[#EA3943]"
+            >
+              {error}
+            </p>
+          )}
+
+          <button
+            type="submit"
+            disabled={loading}
+            className="w-full rounded-lg bg-[#8B2CFF] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#B45CFF] disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {loading ? "Verifying access..." : "Sign in securely"}
+          </button>
+
+          <p className="text-center text-xs text-[#8E91A3]">
+            Restricted access. Authorized accounts only.
+          </p>
+        </form>
+
+        <p className="mt-6 text-center text-xs text-[#77798A]">
+          ORACLE SCREENER · Independent Project Intelligence
+        </p>
+      </div>
+    </main>
+  );
+}
