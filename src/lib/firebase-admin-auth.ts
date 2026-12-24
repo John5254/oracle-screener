@@ -1,11 +1,7 @@
 
+import { createPrivateKey } from "node:crypto";
 import { cert, getApps, initializeApp } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
-
-/**
- * Server-only Firebase Admin initialization.
- * Never exposes private credentials.
- */
 
 function getAdminApp() {
   const projectId = process.env.FIREBASE_ADMIN_PROJECT_ID?.trim();
@@ -24,9 +20,7 @@ function getAdminApp() {
     throw new Error("ORACLE_ADMIN_CLIENT_EMAIL_INVALID");
   }
 
-  const privateKey = rawPrivateKey
-    .replace(/\\n/g, "\n")
-    .trim();
+  const privateKey = rawPrivateKey.replace(/\\n/g, "\n").trim();
 
   if (
     !privateKey.startsWith("-----BEGIN PRIVATE KEY-----") ||
@@ -35,13 +29,20 @@ function getAdminApp() {
     throw new Error("ORACLE_ADMIN_PRIVATE_KEY_FORMAT_INVALID");
   }
 
+  try {
+    createPrivateKey({
+      key: privateKey,
+      format: "pem",
+    });
+  } catch {
+    throw new Error("ORACLE_ADMIN_PRIVATE_KEY_PARSE_FAILED");
+  }
+
   const existingApp = getApps().find(
     (app) => app.name === "oracle-screener-admin",
   );
 
-  if (existingApp) {
-    return existingApp;
-  }
+  if (existingApp) return existingApp;
 
   try {
     return initializeApp(
@@ -55,8 +56,16 @@ function getAdminApp() {
       },
       "oracle-screener-admin",
     );
-  } catch {
-    throw new Error("ORACLE_ADMIN_INITIALIZATION_FAILED");
+  } catch (error) {
+    console.error("ORACLE_ADMIN_APP_INIT_FAILED:", {
+      name: error instanceof Error ? error.name : "Unknown",
+      code:
+        typeof error === "object" && error !== null && "code" in error
+          ? String(error.code)
+          : "UNKNOWN",
+    });
+
+    throw new Error("ORACLE_ADMIN_APP_INIT_FAILED");
   }
 }
 
