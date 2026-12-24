@@ -1,32 +1,50 @@
+
 import { cert, getApps, initializeApp } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
 
 /**
- * Server-only Firebase Authentication Admin initialization.
- * Does not import Firestore.
+ * Server-only Firebase Admin initialization.
+ * Never exposes private credentials.
  */
 
 function getAdminApp() {
-  const projectId = process.env.FIREBASE_ADMIN_PROJECT_ID;
-  const clientEmail = process.env.FIREBASE_ADMIN_CLIENT_EMAIL;
-  const privateKey = process.env.FIREBASE_ADMIN_PRIVATE_KEY?.replace(
-    /\\n/g,
-    "\n",
-  );
+  const projectId = process.env.FIREBASE_ADMIN_PROJECT_ID?.trim();
+  const clientEmail = process.env.FIREBASE_ADMIN_CLIENT_EMAIL?.trim();
+  const rawPrivateKey = process.env.FIREBASE_ADMIN_PRIVATE_KEY;
 
-  if (!projectId || !clientEmail || !privateKey) {
-    throw new Error(
-      "Firebase Admin environment variables are not configured.",
-    );
+  if (!projectId || !clientEmail || !rawPrivateKey) {
+    throw new Error("ORACLE_ADMIN_ENV_MISSING");
+  }
+
+  if (projectId !== "oracle-screener") {
+    throw new Error("ORACLE_ADMIN_PROJECT_MISMATCH");
+  }
+
+  if (!clientEmail.endsWith(".iam.gserviceaccount.com")) {
+    throw new Error("ORACLE_ADMIN_CLIENT_EMAIL_INVALID");
+  }
+
+  const privateKey = rawPrivateKey
+    .replace(/\\n/g, "\n")
+    .trim();
+
+  if (
+    !privateKey.startsWith("-----BEGIN PRIVATE KEY-----") ||
+    !privateKey.endsWith("-----END PRIVATE KEY-----")
+  ) {
+    throw new Error("ORACLE_ADMIN_PRIVATE_KEY_FORMAT_INVALID");
   }
 
   const existingApp = getApps().find(
     (app) => app.name === "oracle-screener-admin",
   );
 
-  return (
-    existingApp ??
-    initializeApp(
+  if (existingApp) {
+    return existingApp;
+  }
+
+  try {
+    return initializeApp(
       {
         credential: cert({
           projectId,
@@ -36,8 +54,10 @@ function getAdminApp() {
         projectId,
       },
       "oracle-screener-admin",
-    )
-  );
+    );
+  } catch {
+    throw new Error("ORACLE_ADMIN_INITIALIZATION_FAILED");
+  }
 }
 
 export function getAdminAuth() {
