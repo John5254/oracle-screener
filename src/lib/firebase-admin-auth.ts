@@ -27,9 +27,14 @@ function getErrorDetails(error: unknown) {
 }
 
 function getAdminApp() {
-  const projectId = process.env.FIREBASE_ADMIN_PROJECT_ID?.trim();
-  const clientEmail = process.env.FIREBASE_ADMIN_CLIENT_EMAIL?.trim();
-  const rawPrivateKey = process.env.FIREBASE_ADMIN_PRIVATE_KEY;
+  const projectId =
+    process.env.FIREBASE_ADMIN_PROJECT_ID?.trim();
+
+  const clientEmail =
+    process.env.FIREBASE_ADMIN_CLIENT_EMAIL?.trim();
+
+  const rawPrivateKey =
+    process.env.FIREBASE_ADMIN_PRIVATE_KEY;
 
   if (!projectId || !clientEmail || !rawPrivateKey) {
     throw new Error("ORACLE_ADMIN_ENV_MISSING");
@@ -43,7 +48,9 @@ function getAdminApp() {
     throw new Error("ORACLE_ADMIN_CLIENT_EMAIL_INVALID");
   }
 
-  const privateKey = rawPrivateKey.replace(/\\n/g, "\n").trim();
+  const privateKey = rawPrivateKey
+    .replace(/\\n/g, "\n")
+    .trim();
 
   if (
     !privateKey.startsWith("-----BEGIN PRIVATE KEY-----") ||
@@ -53,7 +60,10 @@ function getAdminApp() {
   }
 
   try {
-    createPrivateKey({ key: privateKey, format: "pem" });
+    createPrivateKey({
+      key: privateKey,
+      format: "pem",
+    });
   } catch {
     throw new Error("ORACLE_ADMIN_PRIVATE_KEY_PARSE_FAILED");
   }
@@ -62,9 +72,13 @@ function getAdminApp() {
     (app) => app.name === "oracle-screener-admin",
   );
 
-  if (existingApp) return existingApp;
+  if (existingApp) {
+    return existingApp;
+  }
 
   try {
+    // Both credential creation and app initialization
+    // are now covered by the diagnostic handler.
     const credential = cert({
       projectId,
       clientEmail,
@@ -81,7 +95,10 @@ function getAdminApp() {
   } catch (error) {
     const details = getErrorDetails(error);
 
-    console.error("ORACLE_ADMIN_APP_INIT_FAILED:", details);
+    console.error(
+      "ORACLE_ADMIN_APP_INIT_FAILED:",
+      details,
+    );
 
     throw new Error(
       `ORACLE_ADMIN_APP_INIT_FAILED:${details.name}:${details.code}`,
@@ -90,5 +107,25 @@ function getAdminApp() {
 }
 
 export function getAdminAuth() {
-  return getAuth(getAdminApp());
+  try {
+    return getAuth(getAdminApp());
+  } catch (error) {
+    if (
+      error instanceof Error &&
+      error.message.startsWith("ORACLE_ADMIN_")
+    ) {
+      throw error;
+    }
+
+    const details = getErrorDetails(error);
+
+    console.error(
+      "ORACLE_ADMIN_AUTH_INIT_FAILED:",
+      details,
+    );
+
+    throw new Error(
+      `ORACLE_ADMIN_AUTH_INIT_FAILED:${details.name}:${details.code}`,
+    );
+  }
 }
