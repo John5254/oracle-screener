@@ -24,7 +24,7 @@ const ALLOWED_DIAGNOSTICS = [
   "ORACLE_ADMIN_PRIVATE_KEY_FORMAT_INVALID",
   "ORACLE_ADMIN_PRIVATE_KEY_PARSE_FAILED",
   "ORACLE_ADMIN_APP_INIT_FAILED",
-] as const;
+];
 
 export const verifyAdminIdentity = createServerFn({
   method: "POST",
@@ -35,7 +35,7 @@ export const verifyAdminIdentity = createServerFn({
       data === null ||
       !("idToken" in data) ||
       typeof data.idToken !== "string" ||
-      data.idToken.length === 0 ||
+      !data.idToken ||
       data.idToken.length > 10_000
     ) {
       throw new Error("Invalid authentication token.");
@@ -53,18 +53,21 @@ export const verifyAdminIdentity = createServerFn({
       const message =
         error instanceof Error ? error.message : "";
 
-      const code = ALLOWED_DIAGNOSTICS.includes(
-        message as (typeof ALLOWED_DIAGNOSTICS)[number],
-      )
-        ? message
-        : "ORACLE_ADMIN_APP_INIT_FAILED";
+      const diagnostic = ALLOWED_DIAGNOSTICS.find(
+        (code) =>
+          message === code ||
+          message.startsWith(`${code}:`),
+      );
+
+      const code =
+        diagnostic === "ORACLE_ADMIN_APP_INIT_FAILED" &&
+        message.startsWith(`${diagnostic}:`)
+          ? message
+          : diagnostic ?? "ORACLE_ADMIN_APP_INIT_FAILED";
 
       console.error("ORACLE_ADMIN_INIT_DIAGNOSTIC:", code);
 
-      return {
-        ok: false as const,
-        code,
-      };
+      return { ok: false as const, code };
     }
 
     let decodedToken;
@@ -75,10 +78,14 @@ export const verifyAdminIdentity = createServerFn({
         true,
       );
     } catch (error) {
-      console.error(
-        "ORACLE_TOKEN_VERIFICATION_FAILED:",
-        error instanceof Error ? error.message : "UNKNOWN",
-      );
+      const item = error as { code?: unknown };
+
+      console.error("ORACLE_TOKEN_VERIFICATION_FAILED:", {
+        code:
+          typeof item?.code === "string"
+            ? item.code
+            : "UNKNOWN",
+      });
 
       return {
         ok: false as const,
