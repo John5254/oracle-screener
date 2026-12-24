@@ -14,12 +14,20 @@ const ALLOWED_ROLES = [
 ] as const;
 
 const SERVER_ERROR_MESSAGES: Record<string, string> = {
-  ORACLE_SERVER_CONFIG_ERROR:
-    "Server Firebase Admin configuration is incomplete or invalid.",
+  ORACLE_ADMIN_ENV_MISSING:
+    "One or more Firebase Admin environment variables are missing.",
+  ORACLE_ADMIN_PROJECT_MISMATCH:
+    "The Firebase Admin project ID does not match oracle-screener.",
+  ORACLE_ADMIN_CLIENT_EMAIL_INVALID:
+    "The Firebase Admin service account email is invalid.",
+  ORACLE_ADMIN_PRIVATE_KEY_FORMAT_INVALID:
+    "The Firebase Admin private key format is invalid.",
+  ORACLE_ADMIN_INITIALIZATION_FAILED:
+    "Firebase Admin could not initialize. Check the service account credentials.",
   ORACLE_TOKEN_VERIFICATION_ERROR:
     "Firebase could not verify your account token. Check the server Firebase project configuration.",
   ORACLE_ROLE_MISSING:
-    "Your Firebase account does not have a valid ORACLE administrator role.",
+    "Your account does not have a valid ORACLE administrator role.",
   ORACLE_ADMIN_CLAIM_INVALID:
     "Your ORACLE role and administrator claims do not match.",
 };
@@ -44,7 +52,8 @@ function AdminLoginPage() {
     setLoading(true);
     setError("");
 
-    let stage: "firebase_login" | "admin_verification" = "firebase_login";
+    let stage: "firebase_login" | "admin_verification" =
+      "firebase_login";
 
     try {
       const credential = await signInWithEmailAndPassword(
@@ -61,8 +70,11 @@ function AdminLoginPage() {
         data: { idToken },
       });
 
+      if (!result.ok) {
+        throw new Error(result.code);
+      }
+
       if (
-        !result ||
         !ALLOWED_ROLES.includes(
           result.role as (typeof ALLOWED_ROLES)[number],
         )
@@ -81,7 +93,9 @@ function AdminLoginPage() {
 
       if (stage === "firebase_login") {
         const code =
-          typeof err === "object" && err !== null && "code" in err
+          typeof err === "object" &&
+          err !== null &&
+          "code" in err
             ? String(err.code)
             : "";
 
@@ -125,7 +139,9 @@ function AdminLoginPage() {
 
         setError(
           SERVER_ERROR_MESSAGES[serverError] ??
-            "ORACLE administrator verification failed. Check the Vercel function logs.",
+            `ORACLE administrator verification failed. Diagnostic: ${
+              serverError || "UNKNOWN_ERROR"
+            }.`,
         );
       }
     } finally {
@@ -204,7 +220,7 @@ function AdminLoginPage() {
           {error && (
             <p
               role="alert"
-              className="rounded-lg border border-[#EA3943]/30 bg-[#EA3943]/10 p-3 text-sm text-[#EA3943]"
+              className="break-words rounded-lg border border-[#EA3943]/30 bg-[#EA3943]/10 p-3 text-sm text-[#EA3943]"
             >
               {error}
             </p>
