@@ -11,7 +11,7 @@ type AdminRole =
   | "professional_reviewer"
   | "evidence_moderator";
 
-export const Route = createFileRoute("/admin")({
+export const Route = createFileRoute("/admin/")({
   component: AdminDashboard,
 });
 
