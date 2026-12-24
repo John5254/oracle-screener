@@ -13,21 +13,16 @@ const ALLOWED_ROLES = [
   "evidence_moderator",
 ] as const;
 
+type AdminRole = (typeof ALLOWED_ROLES)[number];
+
+function isAdminRole(value: unknown): value is AdminRole {
+  return (
+    typeof value === "string" &&
+    ALLOWED_ROLES.includes(value as AdminRole)
+  );
+}
+
 const SERVER_ERROR_MESSAGES: Record<string, string> = {
-  ORACLE_ADMIN_ENV_MISSING:
-    "One or more Firebase Admin environment variables are missing.",
-  ORACLE_ADMIN_PROJECT_MISMATCH:
-    "The Firebase Admin project ID does not match oracle-screener.",
-  ORACLE_ADMIN_CLIENT_EMAIL_INVALID:
-    "The Firebase Admin service account email is invalid.",
-  ORACLE_ADMIN_PRIVATE_KEY_FORMAT_INVALID:
-    "The Firebase Admin private key format is invalid.",
-  ORACLE_ADMIN_PRIVATE_KEY_PARSE_FAILED:
-    "Firebase Admin cannot parse the private key.",
-  ORACLE_ADMIN_APP_INIT_FAILED:
-    "Firebase Admin app initialization failed.",
-  ORACLE_ADMIN_AUTH_INIT_FAILED:
-    "Firebase Admin authentication initialization failed.",
   ORACLE_ADMIN_INIT_UNKNOWN:
     "Firebase Admin initialization failed.",
   ORACLE_TOKEN_VERIFICATION_ERROR:
@@ -36,6 +31,8 @@ const SERVER_ERROR_MESSAGES: Record<string, string> = {
     "Your account does not have a valid ORACLE administrator role.",
   ORACLE_ADMIN_CLAIM_INVALID:
     "Your ORACLE role and administrator claims do not match.",
+  ORACLE_ROLE_UNAUTHORIZED:
+    "Your account is not authorized for ORACLE administration.",
 };
 
 export const Route = createFileRoute("/admin/login")({
@@ -49,14 +46,17 @@ function AdminLoginPage() {
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [loginStage, setLoginStage] = useState("");
 
   async function handleLogin(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    event.stopPropagation();
 
     if (loading) return;
 
     setLoading(true);
     setError("");
+    setLoginStage("Starting sign-in...");
 
     let stage: "firebase_login" | "admin_verification" =
       "firebase_login";
@@ -69,6 +69,7 @@ function AdminLoginPage() {
       );
 
       stage = "admin_verification";
+      setLoginStage("Verifying administrator permissions...");
 
       const idToken = await credential.user.getIdToken(true);
 
@@ -77,22 +78,30 @@ function AdminLoginPage() {
       });
 
       if (!result.ok) {
-        const details = "details" in result ? result.details : undefined;
+        const details =
+          "details" in result ? result.details : undefined;
 
-        const diagnosticText = details
-          ? `${result.code} | ${details.name} | ${details.code} | ${details.message}`
-          : result.code;
+        const failure = new Error(result.code) as Error & {
+          oracleCode: string;
+          details?: typeof details;
+        };
 
-        throw new Error(diagnosticText);
+        failure.oracleCode = result.code;
+        failure.details = details;
+
+        throw failure;
       }
 
-      if (
-        !ALLOWED_ROLES.includes(
-          result.role as (typeof ALLOWED_ROLES)[number],
-        )
-      ) {
-        throw new Error("Unauthorized ORACLE account.");
+      if (!isAdminRole(result.role)) {
+        const failure = new Error("ORACLE_ROLE_UNAUTHORIZED") as Error & {
+          oracleCode: string;
+        };
+
+        failure.oracleCode = "ORACLE_ROLE_UNAUTHORIZED";
+        throw failure;
       }
+
+      setLoginStage("Access verified. Opening dashboard...");
 
       await navigate({ to: "/admin" });
     } catch (err) {
@@ -119,7 +128,7 @@ function AdminLoginPage() {
           code === "auth/wrong-password" ||
           code === "auth/user-not-found"
         ) {
-          setError("Firebase rejected the email or password.");
+          setError("Incorrect email or password. Please try again.");
         } else if (code === "auth/too-many-requests") {
           setError("Too many sign-in attempts. Please wait.");
         } else if (code === "auth/network-request-failed") {
@@ -127,23 +136,49 @@ function AdminLoginPage() {
         } else if (code === "auth/operation-not-allowed") {
           setError("Email and password sign-in is not enabled.");
         } else {
-          setError("Firebase sign-in failed. Check your credentials.");
+          setError("Firebase sign-in failed. Please try again.");
         }
       } else {
         try {
           await signOut(auth);
         } catch (signOutError) {
-          console.error("Failed to clear unauthorized session:", signOutError);
+          console.error(
+            "Failed to clear unauthorized session:",
+            signOutError,
+          );
         }
 
-        const diagnosticCode = serverError.split(/[ |:]/)[0];
+        const oracleCode =
+          typeof err === "object" &&
+          err !== null &&
+          "oracleCode" in err &&
+          typeof err.oracleCode === "string"
+            ? err.oracleCode
+            : "";
 
         const friendlyMessage =
-          SERVER_ERROR_MESSAGES[diagnosticCode] ??
+          SERVER_ERROR_MESSAGES[oracleCode] ??
           "ORACLE administrator verification failed.";
 
-        setError(`${friendlyMessage} Diagnostic: ${serverError}`);
+        const details =
+          typeof err === "object" &&
+          err !== null &&
+          "details" in err
+            ? err.details
+            : undefined;
+
+        const diagnostic =
+          details &&
+          typeof details === "object" &&
+          "message" in details &&
+          typeof details.message === "string"
+            ? ` Diagnostic: ${details.message}`
+            : ` Diagnostic code: ${oracleCode || "UNKNOWN"}`;
+
+        setError(`${friendlyMessage}${diagnostic}`);
       }
+
+      setLoginStage("");
     } finally {
       setLoading(false);
     }
@@ -177,43 +212,63 @@ function AdminLoginPage() {
           className="space-y-5 rounded-2xl border border-[#302044] bg-[#151522] p-6 shadow-2xl sm:p-8"
         >
           <div>
-            <label htmlFor="admin-email" className="mb-2 block text-sm font-medium text-white">
+            <label
+              htmlFor="admin-email"
+              className="mb-2 block text-sm font-medium text-white"
+            >
               Email address
             </label>
+
             <input
               id="admin-email"
               type="email"
-              autoComplete="username"
+              autoComplete="email"
               required
+              disabled={loading}
               value={email}
               onChange={(event) => setEmail(event.target.value)}
               placeholder="Enter your administrator email"
-              className="w-full rounded-lg border border-[#302044] bg-[#080810] px-4 py-3 text-sm text-white outline-none focus:border-[#8B2CFF]"
+              className="w-full rounded-lg border border-[#302044] bg-[#080810] px-4 py-3 text-sm text-white outline-none focus:border-[#8B2CFF] disabled:opacity-60"
             />
           </div>
 
           <div>
-            <label htmlFor="admin-password" className="mb-2 block text-sm font-medium text-white">
+            <label
+              htmlFor="admin-password"
+              className="mb-2 block text-sm font-medium text-white"
+            >
               Password
             </label>
+
             <input
               id="admin-password"
               type="password"
               autoComplete="current-password"
               required
+              disabled={loading}
               value={password}
               onChange={(event) => setPassword(event.target.value)}
               placeholder="Enter your password"
-              className="w-full rounded-lg border border-[#302044] bg-[#080810] px-4 py-3 text-sm text-white outline-none focus:border-[#8B2CFF]"
+              className="w-full rounded-lg border border-[#302044] bg-[#080810] px-4 py-3 text-sm text-white outline-none focus:border-[#8B2CFF] disabled:opacity-60"
             />
           </div>
 
           {error && (
             <p
               role="alert"
+              aria-live="assertive"
               className="break-words rounded-lg border border-[#EA3943]/30 bg-[#EA3943]/10 p-3 text-sm text-[#EA3943]"
             >
               {error}
+            </p>
+          )}
+
+          {loading && (
+            <p
+              role="status"
+              className="text-center text-xs text-[#B45CFF]"
+            >
+              {loginStage}
             </p>
           )}
 
