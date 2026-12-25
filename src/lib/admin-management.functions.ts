@@ -2,7 +2,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { getAdminAuth } from "./firebase-admin-auth";
 
-const PROJECT_ID = "oracle-screener";
+
 const SUPER_ADMIN_UID = "HdZrmjUY8If9VyM8QBU7kYeSNjx1";
 
 function validateInput(value: unknown) {
