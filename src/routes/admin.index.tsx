@@ -4,6 +4,11 @@ import { useEffect, useState } from "react";
 import { onAuthStateChanged, signOut } from "firebase/auth";
 import { auth } from "../lib/firebase";
 import { verifyAdminIdentity } from "../lib/admin-auth.functions";
+import {
+  listAdministrators,
+  createAdministrator,
+  revokeAdministrator,
+} from "../lib/admin-management.functions";
 
 const ALLOWED_ROLES = [
   "super_admin",
@@ -13,6 +18,15 @@ const ALLOWED_ROLES = [
 ] as const;
 
 type AdminRole = (typeof ALLOWED_ROLES)[number];
+
+type Administrator = {
+  uid: string;
+  email: string | null;
+  role: string;
+  disabled: boolean;
+  createdAt: string;
+  lastSignInAt: string | null;
+};
 
 function isAdminRole(value: unknown): value is AdminRole {
   return (
@@ -32,6 +46,14 @@ function AdminDashboard() {
   const [role, setRole] = useState<AdminRole | null>(null);
   const [email, setEmail] = useState("");
   const [error, setError] = useState("");
+
+  const [administrators, setAdministrators] = useState<Administrator[]>([]);
+  const [adminLoading, setAdminLoading] = useState(false);
+  const [adminError, setAdminError] = useState("");
+  const [adminSuccess, setAdminSuccess] = useState("");
+  const [newEmail, setNewEmail] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [resetLink, setResetLink] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -105,6 +127,120 @@ function AdminDashboard() {
     };
   }, [navigate]);
 
+  async function loadAdministrators() {
+    const user = auth.currentUser;
+
+    if (!user || role !== "super_admin") return;
+
+    setAdminLoading(true);
+    setAdminError("");
+
+    try {
+      const idToken = await user.getIdToken();
+
+      const result = await listAdministrators({
+        data: { idToken },
+      });
+
+      if (result.ok) {
+        setAdministrators(result.administrators);
+      }
+    } catch (err) {
+      console.error("Administrator listing failed:", err);
+      setAdminError("Unable to load administrators. Please try again.");
+    } finally {
+      setAdminLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    if (role === "super_admin") {
+      void loadAdministrators();
+    }
+  }, [role]);
+
+  async function handleCreateAdministrator(
+    event: React.FormEvent<HTMLFormElement>,
+  ) {
+    event.preventDefault();
+
+    const user = auth.currentUser;
+
+    if (!user || role !== "super_admin") return;
+
+    setSaving(true);
+    setAdminError("");
+    setAdminSuccess("");
+    setResetLink("");
+
+    try {
+      const idToken = await user.getIdToken();
+
+      const result = await createAdministrator({
+        data: {
+          idToken,
+          email: newEmail,
+        },
+      });
+
+      if (result.ok) {
+        setAdminSuccess(
+          `Administrator access assigned to ${result.email}.`,
+        );
+        setResetLink(result.resetLink);
+        setNewEmail("");
+        await loadAdministrators();
+      }
+    } catch (err) {
+      console.error("Administrator creation failed:", err);
+      setAdminError(
+        err instanceof Error
+          ? err.message
+          : "Unable to create administrator.",
+      );
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleRevoke(uid: string, adminEmail: string | null) {
+    const user = auth.currentUser;
+
+    if (!user || role !== "super_admin") return;
+
+    const confirmed = window.confirm(
+      `Revoke administrator access for ${adminEmail ?? uid}?`,
+    );
+
+    if (!confirmed) return;
+
+    setSaving(true);
+    setAdminError("");
+    setAdminSuccess("");
+
+    try {
+      const idToken = await user.getIdToken();
+
+      const result = await revokeAdministrator({
+        data: { idToken, uid },
+      });
+
+      if (result.ok) {
+        setAdminSuccess("Administrator access has been revoked.");
+        await loadAdministrators();
+      }
+    } catch (err) {
+      console.error("Administrator revocation failed:", err);
+      setAdminError(
+        err instanceof Error
+          ? err.message
+          : "Unable to revoke administrator access.",
+      );
+    } finally {
+      setSaving(false);
+    }
+  }
+
   async function handleLogout() {
     try {
       await signOut(auth);
@@ -130,10 +266,7 @@ function AdminDashboard() {
           <h1 className="text-xl font-bold text-white">
             Access verification failed
           </h1>
-          <p
-            role="alert"
-            className="mt-3 text-sm text-[#C7CBD6]"
-          >
+          <p role="alert" className="mt-3 text-sm text-[#C7CBD6]">
             {error || "Your administrator access could not be verified."}
           </p>
           <button
@@ -173,9 +306,7 @@ function AdminDashboard() {
       </header>
 
       <div className="mx-auto max-w-7xl px-5 py-10">
-        <p className="text-sm text-[#B45CFF]">
-          Secure administration
-        </p>
+        <p className="text-sm text-[#B45CFF]">Secure administration</p>
         <h2 className="mt-2 text-3xl font-bold">Admin Dashboard</h2>
 
         <section className="mt-8 rounded-xl border border-[#302044] bg-[#151522] p-5">
@@ -187,6 +318,154 @@ function AdminDashboard() {
             Role: {role.replaceAll("_", " ")}
           </p>
         </section>
+
+        {role === "super_admin" && (
+          <section className="mt-10 rounded-xl border border-[#302044] bg-[#151522] p-5 sm:p-7">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p className="text-sm text-[#B45CFF]">
+                  Super Admin only
+                </p>
+                <h3 className="mt-1 text-xl font-bold">
+                  Administrator Management
+                </h3>
+                <p className="mt-2 text-sm text-[#8E91A3]">
+                  Manage who has administrator access to ORACLE.
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => void loadAdministrators()}
+                disabled={adminLoading}
+                className="rounded-lg border border-[#302044] px-4 py-2 text-sm text-[#C7CBD6] disabled:opacity-50"
+              >
+                {adminLoading ? "Refreshing..." : "Refresh list"}
+              </button>
+            </div>
+
+            <form
+              onSubmit={handleCreateAdministrator}
+              className="mt-7 rounded-lg border border-[#302044] p-4"
+            >
+              <h4 className="font-semibold">Add administrator</h4>
+              <p className="mt-1 text-sm text-[#8E91A3]">
+                Enter the email address of the person you want to authorize.
+              </p>
+
+              <label
+                htmlFor="new-admin-email"
+                className="mt-5 block text-sm text-[#C7CBD6]"
+              >
+                Administrator email
+              </label>
+
+              <input
+                id="new-admin-email"
+                type="email"
+                required
+                maxLength={254}
+                value={newEmail}
+                onChange={(event) => setNewEmail(event.target.value)}
+                placeholder="admin@example.com"
+                className="mt-2 w-full rounded-lg border border-[#302044] bg-[#080810] px-4 py-3 text-sm text-white outline-none focus:border-[#8B2CFF]"
+              />
+
+              <button
+                type="submit"
+                disabled={saving || !newEmail.trim()}
+                className="mt-4 rounded-lg bg-[#8B2CFF] px-5 py-3 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {saving ? "Processing..." : "Add administrator"}
+              </button>
+            </form>
+
+            {adminError && (
+              <p role="alert" className="mt-4 text-sm text-[#EA3943]">
+                {adminError}
+              </p>
+            )}
+
+            {adminSuccess && (
+              <p role="status" className="mt-4 text-sm text-[#16C784]">
+                {adminSuccess}
+              </p>
+            )}
+
+            {resetLink && (
+              <div className="mt-4 rounded-lg border border-[#302044] p-4">
+                <p className="text-sm font-semibold">
+                  Password-reset link generated
+                </p>
+                <p className="mt-2 break-all text-xs text-[#C7CBD6]">
+                  {resetLink}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    void navigator.clipboard.writeText(resetLink);
+                  }}
+                  className="mt-3 rounded-lg border border-[#302044] px-4 py-2 text-sm"
+                >
+                  Copy reset link
+                </button>
+                <p className="mt-2 text-xs text-[#8E91A3]">
+                  Share this link privately with the administrator.
+                  Do not post it publicly.
+                </p>
+              </div>
+            )}
+
+            <div className="mt-8">
+              <h4 className="font-semibold">Current administrators</h4>
+
+              {adminLoading ? (
+                <p className="mt-4 text-sm text-[#8E91A3]">
+                  Loading administrators...
+                </p>
+              ) : administrators.length === 0 ? (
+                <p className="mt-4 text-sm text-[#8E91A3]">
+                  No administrator accounts found.
+                </p>
+              ) : (
+                <div className="mt-4 space-y-3">
+                  {administrators.map((admin) => (
+                    <div
+                      key={admin.uid}
+                      className="flex flex-col justify-between gap-4 rounded-lg border border-[#302044] p-4 sm:flex-row sm:items-center"
+                    >
+                      <div className="min-w-0">
+                        <p className="break-all font-medium">
+                          {admin.email ?? "No email"}
+                        </p>
+                        <p className="mt-1 text-xs capitalize text-[#B45CFF]">
+                          {admin.role.replaceAll("_", " ")}
+                        </p>
+                        <p className="mt-1 text-xs text-[#8E91A3]">
+                          {admin.disabled ? "Account disabled" : "Account active"}
+                        </p>
+                      </div>
+
+                      {admin.uid !==
+                        "HdZrmjUY8If9VyM8QBU7kYeSNjx1" && (
+                        <button
+                          type="button"
+                          disabled={saving}
+                          onClick={() =>
+                            void handleRevoke(admin.uid, admin.email)
+                          }
+                          className="rounded-lg border border-[#EA3943]/50 px-4 py-2 text-sm text-[#EA3943] disabled:opacity-50"
+                        >
+                          Revoke access
+                        </button>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </section>
+        )}
 
         <h3 className="mb-4 mt-10 text-lg font-semibold">
           Administration modules
