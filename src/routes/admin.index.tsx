@@ -662,6 +662,24 @@ function AdminDashboard() {
                       Reference: {project.submissionId}
                     </p>
                   </div>
+                  
+<button
+  type="button"
+  onClick={() =>
+    navigate({
+      to: "/admin/projects/$submissionId",
+      params: {
+        submissionId: project.submissionId,
+      },
+    })
+  }
+  className="mt-4 rounded-lg bg-[#8B2CFF] px-4 py-2 text-sm font-medium text-white hover:bg-[#B45CFF]"
+>
+  View Project Details →
+</button>
+                  
+
+                  
                 </article>
               ))}
             </div>
