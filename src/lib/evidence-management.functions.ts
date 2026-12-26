@@ -60,7 +60,12 @@ function safeString(value: unknown): string {
 }
 
 function toIsoString(value: unknown): string | null {
-  if (value instanceof Timestamp) {
+  if (
+    typeof value === "object" &&
+    value !== null &&
+    "toDate" in value &&
+    typeof value.toDate === "function"
+  ) {
     return value.toDate().toISOString();
   }
 
@@ -70,6 +75,7 @@ function toIsoString(value: unknown): string | null {
 
   if (typeof value === "string") {
     const date = new Date(value);
+
     return Number.isNaN(date.getTime())
       ? null
       : date.toISOString();
@@ -77,7 +83,6 @@ function toIsoString(value: unknown): string | null {
 
   return null;
 }
-
 
 export const submitEvidence = createServerFn({
   method: "POST",
@@ -115,11 +120,16 @@ export const submitEvidence = createServerFn({
       throw new Error(errors.join(" "));
     }
 
-    const { getAdminDb } = await import("./firebase-admin");
+    const [
+      { getAdminDb },
+      { Timestamp },
+    ] = await Promise.all([
+      import("./firebase-admin"),
+      import("firebase-admin/firestore"),
+    ]);
 
     const db = getAdminDb();
 
-    // Confirm that the referenced project actually exists.
     const project = await db
       .collection("project_submissions")
       .doc(evidence.projectId)
@@ -138,29 +148,20 @@ export const submitEvidence = createServerFn({
     const record: EvidenceRecord = {
       id: evidenceRef.id,
       projectId: evidence.projectId.trim(),
-
       title: evidence.title.trim(),
       description: evidence.description.trim(),
-
       category: evidence.category,
       sourceType: evidence.sourceType,
       collectionMethod: evidence.collectionMethod,
-
       sourceUrl: evidence.sourceUrl?.trim() || null,
       storagePath: evidence.storagePath?.trim() || null,
-
-      // Identity is assigned by the authenticated backend.
       submittedBy: administrator.uid,
-
       collectedAt: new Date(evidence.collectedAt).toISOString(),
       createdAt: now.toISOString(),
-
       verificationStatus: "unverified",
       reviewStatus: "pending",
-
       verifiedBy: null,
       verifiedAt: null,
-
       sourceHash: null,
       notes: evidence.notes?.trim() || null,
     };
@@ -246,4 +247,3 @@ export const listProjectEvidence = createServerFn({
       total: records.length,
     };
   });
-
