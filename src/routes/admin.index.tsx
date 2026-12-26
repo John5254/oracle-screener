@@ -9,6 +9,7 @@ import {
   createAdministrator,
   revokeAdministrator,
 } from "../lib/admin-management.functions";
+import { listProjectSubmissions } from "../lib/project-management.functions";
 
 const ALLOWED_ROLES = [
   "super_admin",
@@ -26,6 +27,24 @@ type Administrator = {
   disabled: boolean;
   createdAt: string;
   lastSignInAt: string | null;
+};
+
+type ProjectSubmission = {
+  submissionId: string;
+  projectName: string;
+  tokenName: string;
+  symbol: string;
+  chain: string;
+  contract: string;
+  website: string;
+  telegram: string;
+  x: string;
+  email: string;
+  description: string;
+  status: string;
+  createdAt: string | null;
+  updatedAt: string | null;
+  approvedAt: string | null;
 };
 
 function isAdminRole(value: unknown): value is AdminRole {
@@ -54,6 +73,11 @@ function AdminDashboard() {
   const [newEmail, setNewEmail] = useState("");
   const [saving, setSaving] = useState(false);
   const [resetLink, setResetLink] = useState("");
+
+  const [projectSubmissions, setProjectSubmissions] =
+    useState<ProjectSubmission[]>([]);
+  const [projectLoading, setProjectLoading] = useState(false);
+  const [projectError, setProjectError] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -153,9 +177,43 @@ function AdminDashboard() {
     }
   }
 
+  async function loadProjectSubmissions() {
+    const user = auth.currentUser;
+
+    if (!user || !role) return;
+
+    setProjectLoading(true);
+    setProjectError("");
+
+    try {
+      const idToken = await user.getIdToken();
+
+      const result = await listProjectSubmissions({
+        data: { idToken },
+      });
+
+      if (result.ok) {
+        setProjectSubmissions(result.submissions);
+      }
+    } catch (err) {
+      console.error("Project submissions loading failed:", err);
+      setProjectError(
+        "Unable to load project submissions. Please try again.",
+      );
+    } finally {
+      setProjectLoading(false);
+    }
+  }
+
   useEffect(() => {
     if (role === "super_admin") {
       void loadAdministrators();
+    }
+  }, [role]);
+
+  useEffect(() => {
+    if (role) {
+      void loadProjectSubmissions();
     }
   }, [role]);
 
@@ -279,7 +337,7 @@ function AdminDashboard() {
       </main>
     );
   }
-
+  
   return (
     <main className="min-h-screen bg-[#080810] text-white">
       <header className="border-b border-[#302044] bg-[#151522]">
@@ -467,13 +525,155 @@ function AdminDashboard() {
           </section>
         )}
 
+        <section className="mt-10 rounded-xl border border-[#302044] bg-[#151522] p-5 sm:p-7">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p className="text-sm text-[#B45CFF]">Submission oversight</p>
+              <h3 className="mt-1 text-xl font-bold">Project Management</h3>
+              <p className="mt-2 text-sm text-[#8E91A3]">
+                View submitted projects awaiting ORACLE review.
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => void loadProjectSubmissions()}
+              disabled={projectLoading}
+              className="rounded-lg border border-[#302044] px-4 py-2 text-sm text-[#C7CBD6] disabled:opacity-50"
+            >
+              {projectLoading ? "Refreshing..." : "Refresh submissions"}
+            </button>
+          </div>
+
+          {projectError && (
+            <p role="alert" className="mt-4 text-sm text-[#EA3943]">
+              {projectError}
+            </p>
+          )}
+
+          {projectLoading ? (
+            <p className="mt-6 text-sm text-[#8E91A3]">
+              Loading project submissions...
+            </p>
+          ) : projectSubmissions.length === 0 ? (
+            <div className="mt-6 rounded-lg border border-[#302044] p-5">
+              <p className="text-sm text-[#8E91A3]">
+                No project submissions found.
+              </p>
+            </div>
+          ) : (
+            <div className="mt-6 space-y-4">
+              <p className="text-xs text-[#8E91A3]">
+                Showing {projectSubmissions.length} most recent submissions.
+              </p>
+
+              {projectSubmissions.map((project) => (
+                <article
+                  key={project.submissionId}
+                  className="rounded-lg border border-[#302044] bg-[#080810] p-4 sm:p-5"
+                >
+                  <div className="flex flex-col justify-between gap-3 sm:flex-row">
+                    <div>
+                      <h4 className="font-semibold">
+                        {project.projectName || "Unnamed project"}
+                      </h4>
+                      <p className="mt-1 text-sm text-[#8E91A3]">
+                        {project.tokenName} ({project.symbol}) · {project.chain}
+                      </p>
+                    </div>
+
+                    <span className="h-fit w-fit rounded-full border border-[#8B2CFF]/50 px-3 py-1 text-xs capitalize text-[#B45CFF]">
+                      {project.status.replaceAll("_", " ")}
+                    </span>
+                  </div>
+
+                  <div className="mt-5 grid gap-4 text-sm sm:grid-cols-2">
+                    <div>
+                      <p className="text-xs text-[#8E91A3]">Contract address</p>
+                      <p className="mt-1 break-all">{project.contract || "Not provided"}</p>
+                    </div>
+
+                    <div>
+                      <p className="text-xs text-[#8E91A3]">Contact email</p>
+                      <p className="mt-1 break-all">{project.email || "Not provided"}</p>
+                    </div>
+
+                    <div>
+                      <p className="text-xs text-[#8E91A3]">Website</p>
+                      {project.website ? (
+                        <a
+                          href={project.website}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="mt-1 block break-all text-[#B45CFF] hover:underline"
+                        >
+                          {project.website}
+                        </a>
+                      ) : (
+                        <p className="mt-1">Not provided</p>
+                      )}
+                    </div>
+
+                    <div>
+                      <p className="text-xs text-[#8E91A3]">Submitted</p>
+                      <p className="mt-1">
+                        {project.createdAt
+                          ? new Date(project.createdAt).toLocaleString()
+                          : "Date unavailable"}
+                      </p>
+                    </div>
+                  </div>
+
+                  {(project.telegram || project.x) && (
+                    <div className="mt-4 flex flex-wrap gap-4 text-sm">
+                      {project.telegram && (
+                        <a
+                          href={project.telegram}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-[#B45CFF] hover:underline"
+                        >
+                          Telegram
+                        </a>
+                      )}
+
+                      {project.x && (
+                        <a
+                          href={project.x}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-[#B45CFF] hover:underline"
+                        >
+                          X profile
+                        </a>
+                      )}
+                    </div>
+                  )}
+
+                  <div className="mt-4">
+                    <p className="text-xs text-[#8E91A3]">Project description</p>
+                    <p className="mt-2 whitespace-pre-wrap text-sm text-[#C7CBD6]">
+                      {project.description || "No description provided."}
+                    </p>
+                  </div>
+
+                  <div className="mt-4 border-t border-[#302044] pt-3">
+                    <p className="break-all text-xs text-[#777]">
+                      Reference: {project.submissionId}
+                    </p>
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
+        </section>
+
         <h3 className="mb-4 mt-10 text-lg font-semibold">
           Administration modules
         </h3>
 
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {[
-            ["Project Management", "Review project submissions and publication decisions."],
             ["Evidence Review", "Examine submitted evidence and assessments."],
             ["Reviewer Management", "Manage authorized reviewers and responsibilities."],
           ].map(([title, description]) => (
