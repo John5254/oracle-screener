@@ -3,9 +3,6 @@ import { createServerFn } from "@tanstack/react-start";
 import { Timestamp } from "firebase-admin/firestore";
 
 import {
-  EVIDENCE_CATEGORIES,
-  EVIDENCE_COLLECTION_METHODS,
-  EVIDENCE_SOURCE_TYPES,
   validateEvidenceDraft,
   type EvidenceDraft,
   type EvidenceRecord,
