@@ -27,7 +27,29 @@ function toIsoString(value: unknown): string | null {
     return value.toISOString();
   }
 
+  if (typeof value === "string") {
+    const date = new Date(value);
+    return Number.isNaN(date.getTime()) ? null : date.toISOString();
+  }
+
   return null;
+}
+
+function toMillis(value: unknown): number {
+  if (value instanceof Timestamp) {
+    return value.toMillis();
+  }
+
+  if (value instanceof Date) {
+    return value.getTime();
+  }
+
+  if (typeof value === "string") {
+    const time = new Date(value).getTime();
+    return Number.isNaN(time) ? 0 : time;
+  }
+
+  return 0;
 }
 
 function safeString(value: unknown): string {
@@ -81,37 +103,65 @@ export const listProjectSubmissions = createServerFn({
 
     const db = getAdminDb();
 
+    // Fetch documents without ordering by a field that may be missing.
     const snapshot = await db
       .collection("project_submissions")
-      .orderBy("createdAt", "desc")
-      .limit(50)
       .get();
 
-    const submissions = snapshot.docs.map((document) => {
+    const allSubmissions = snapshot.docs.map((document) => {
       const item = document.data();
+
+      const submittedAt = item.submittedAt ?? item.createdAt;
 
       return {
         submissionId: document.id,
-        projectName: safeString(item.projectName),
-        tokenName: safeString(item.tokenName),
+
+        projectName: safeString(
+          item.projectName ?? item.name,
+        ),
+
+        tokenName: safeString(
+          item.tokenName ?? item.name,
+        ),
+
         symbol: safeString(item.symbol),
-        chain: safeString(item.chain),
-        contract: safeString(item.contract),
+
+        chain: safeString(
+          item.chain ?? item.blockchain,
+        ),
+
+        contract: safeString(
+          item.contract ?? item.contractAddress,
+        ),
+
         website: safeString(item.website),
         telegram: safeString(item.telegram),
         x: safeString(item.x),
         email: safeString(item.email),
         description: safeString(item.description),
+
         status: safeString(item.status) || "under_review",
-        createdAt: toIsoString(item.createdAt),
+
+        createdAt: toIsoString(submittedAt),
         updatedAt: toIsoString(item.updatedAt),
         approvedAt: toIsoString(item.approvedAt),
+
+        sortTime: toMillis(submittedAt),
       };
     });
+
+    // Show the newest submissions first.
+    allSubmissions.sort(
+      (a, b) => b.sortTime - a.sortTime,
+    );
+
+    const submissions = allSubmissions
+      .slice(0, 50)
+      .map(({ sortTime, ...submission }) => submission);
 
     return {
       ok: true as const,
       submissions,
-      total: submissions.length,
+      total: allSubmissions.length,
     };
   });
