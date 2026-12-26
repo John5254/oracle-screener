@@ -1,45 +1,29 @@
 
-import { cert, getApps, initializeApp } from "firebase-admin/app";
-import { getAuth } from "firebase-admin/auth";
+import { getApps } from "firebase-admin/app";
 import { getFirestore } from "firebase-admin/firestore";
+import {
+  getAdminAuth as getValidatedAdminAuth,
+} from "./firebase-admin-auth";
 
 /**
- * Server-only Firebase Admin initialization.
+ * Server-only Firebase Admin access.
+ * Reuses the validated Admin SDK initialization.
  * Never import this module into browser-facing code.
  */
 
 function getAdminApp() {
-  const projectId = process.env.FIREBASE_ADMIN_PROJECT_ID;
-  const clientEmail = process.env.FIREBASE_ADMIN_CLIENT_EMAIL;
-  const privateKey = process.env.FIREBASE_ADMIN_PRIVATE_KEY?.replace(
-    /\\n/g,
-    "\n",
+  // Initialize and validate the shared Firebase Admin app.
+  getValidatedAdminAuth();
+
+  const app = getApps().find(
+    (item) => item.name === "oracle-screener-admin",
   );
 
-  if (!projectId || !clientEmail || !privateKey) {
-    throw new Error(
-      "Firebase Admin environment variables are not configured.",
-    );
+  if (!app) {
+    throw new Error("ORACLE_ADMIN_APP_NOT_INITIALIZED");
   }
 
-  const existingApp = getApps().find(
-    (app) => app.name === "oracle-screener-admin",
-  );
-
-  return (
-    existingApp ??
-    initializeApp(
-      {
-        credential: cert({
-          projectId,
-          clientEmail,
-          privateKey,
-        }),
-        projectId,
-      },
-      "oracle-screener-admin",
-    )
-  );
+  return app;
 }
 
 export function getAdminDb() {
@@ -47,5 +31,5 @@ export function getAdminDb() {
 }
 
 export function getAdminAuth() {
-  return getAuth(getAdminApp());
+  return getValidatedAdminAuth();
 }
