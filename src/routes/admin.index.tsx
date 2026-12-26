@@ -29,6 +29,24 @@ type Administrator = {
   lastSignInAt: string | null;
 };
 
+type ProjectSubmission = {
+  submissionId: string;
+  projectName: string;
+  tokenName: string;
+  symbol: string;
+  chain: string;
+  contract: string;
+  website: string;
+  telegram: string;
+  x: string;
+  email: string;
+  description: string;
+  status: string;
+  createdAt: string | null;
+  updatedAt: string | null;
+  approvedAt: string | null;
+};
+
 function isAdminRole(value: unknown): value is AdminRole {
   return (
     typeof value === "string" &&
@@ -55,6 +73,10 @@ function AdminDashboard() {
   const [newEmail, setNewEmail] = useState("");
   const [saving, setSaving] = useState(false);
   const [resetLink, setResetLink] = useState("");
+
+  const [projects, setProjects] = useState<ProjectSubmission[]>([]);
+  const [projectLoading, setProjectLoading] = useState(false);
+  const [projectError, setProjectError] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -154,9 +176,43 @@ function AdminDashboard() {
     }
   }
 
+  async function loadProjectSubmissions() {
+    const user = auth.currentUser;
+
+    if (!user || !role) return;
+
+    setProjectLoading(true);
+    setProjectError("");
+
+    try {
+      const idToken = await user.getIdToken();
+
+      const result = await listProjectSubmissions({
+        data: { idToken },
+      });
+
+      if (result.ok) {
+        setProjects(result.submissions);
+      }
+    } catch (err) {
+      console.error("Project submissions loading failed:", err);
+      setProjectError(
+        "Unable to load project submissions. Please try again.",
+      );
+    } finally {
+      setProjectLoading(false);
+    }
+  }
+
   useEffect(() => {
     if (role === "super_admin") {
       void loadAdministrators();
+    }
+  }, [role]);
+
+  useEffect(() => {
+    if (role) {
+      void loadProjectSubmissions();
     }
   }, [role]);
 
@@ -280,185 +336,126 @@ function AdminDashboard() {
       </main>
     );
   }
-
   return (
-    <main className="min-h-screen bg-[#080810] text-white">
-      <header className="border-b border-[#302044] bg-[#151522]">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-4">
-          <div className="flex items-center gap-3">
-            <img
-              src="/oracle.webp"
-              alt="ORACLE"
-              className="h-10 w-10 object-contain"
-            />
-            <div>
-              <h1 className="text-lg font-bold">ORACLE</h1>
-              <p className="text-xs text-[#8E91A3]">Administration</p>
-            </div>
+    <main className="min-h-screen bg-[#080810] px-4 py-8 text-white sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-7xl space-y-8">
+        <header className="flex flex-col justify-between gap-4 border-b border-[#302044] pb-6 sm:flex-row sm:items-center">
+          <div>
+            <h1 className="text-2xl font-bold tracking-tight">
+              ORACLE SCREENER
+            </h1>
+            <p className="mt-1 text-sm text-[#C7CBD6]">
+              Administration dashboard
+            </p>
           </div>
 
-          <button
-            onClick={handleLogout}
-            className="rounded-lg border border-[#302044] px-4 py-2 text-sm text-[#C7CBD6]"
-          >
-            Sign out
-          </button>
-        </div>
-      </header>
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="text-sm text-[#C7CBD6]">
+              <p>{user?.email}</p>
+              <p className="capitalize text-[#B45CFF]">
+                {role.replaceAll("_", " ")}
+              </p>
+            </div>
 
-      <div className="mx-auto max-w-7xl px-5 py-10">
-        <p className="text-sm text-[#B45CFF]">Secure administration</p>
-        <h2 className="mt-2 text-3xl font-bold">Admin Dashboard</h2>
+            <Button
+              variant="outline"
+              onClick={handleLogout}
+              className="border-[#302044] text-white hover:bg-[#151522]"
+            >
+              Sign out
+            </Button>
+          </div>
+        </header>
 
-        <section className="mt-8 rounded-xl border border-[#302044] bg-[#151522] p-5">
-          <p className="text-xs uppercase text-[#8E91A3]">
-            Signed-in account
-          </p>
-          <p className="mt-2 font-medium">{email}</p>
-          <p className="mt-2 text-sm capitalize text-[#B45CFF]">
-            Role: {role.replaceAll("_", " ")}
+        <section>
+          <h2 className="text-xl font-semibold">Dashboard overview</h2>
+          <p className="mt-1 text-sm text-[#C7CBD6]">
+            Manage project submissions and ORACLE review operations.
           </p>
         </section>
 
         {role === "super_admin" && (
-          <section className="mt-10 rounded-xl border border-[#302044] bg-[#151522] p-5 sm:p-7">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <p className="text-sm text-[#B45CFF]">
-                  Super Admin only
-                </p>
-                <h3 className="mt-1 text-xl font-bold">
-                  Administrator Management
-                </h3>
-                <p className="mt-2 text-sm text-[#8E91A3]">
-                  Manage who has administrator access to ORACLE.
-                </p>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => void loadAdministrators()}
-                disabled={adminLoading}
-                className="rounded-lg border border-[#302044] px-4 py-2 text-sm text-[#C7CBD6] disabled:opacity-50"
-              >
-                {adminLoading ? "Refreshing..." : "Refresh list"}
-              </button>
+          <section className="space-y-5 rounded-xl border border-[#302044] bg-[#151522] p-5">
+            <div>
+              <h2 className="text-lg font-semibold">
+                Administrator Management
+              </h2>
+              <p className="mt-1 text-sm text-[#C7CBD6]">
+                Create and revoke administrator access.
+              </p>
             </div>
 
-            <form
-              onSubmit={handleCreateAdministrator}
-              className="mt-7 rounded-lg border border-[#302044] p-4"
-            >
-              <h4 className="font-semibold">Add administrator</h4>
-              <p className="mt-1 text-sm text-[#8E91A3]">
-                Enter the email address of the person you want to authorize.
-              </p>
+            <form onSubmit={handleCreateAdmin} className="space-y-3">
+              <div className="flex flex-col gap-3 sm:flex-row">
+                <input
+                  type="email"
+                  value={newAdminEmail}
+                  onChange={(event) =>
+                    setNewAdminEmail(event.target.value)
+                  }
+                  placeholder="Administrator email address"
+                  required
+                  className="min-w-0 flex-1 rounded-lg border border-[#302044] bg-[#080810] px-4 py-3 text-white outline-none focus:border-[#8B2CFF]"
+                />
 
-              <label
-                htmlFor="new-admin-email"
-                className="mt-5 block text-sm text-[#C7CBD6]"
-              >
-                Administrator email
-              </label>
-
-              <input
-                id="new-admin-email"
-                type="email"
-                required
-                maxLength={254}
-                value={newEmail}
-                onChange={(event) => setNewEmail(event.target.value)}
-                placeholder="admin@example.com"
-                className="mt-2 w-full rounded-lg border border-[#302044] bg-[#080810] px-4 py-3 text-sm text-white outline-none focus:border-[#8B2CFF]"
-              />
-
-              <button
-                type="submit"
-                disabled={saving || !newEmail.trim()}
-                className="mt-4 rounded-lg bg-[#8B2CFF] px-5 py-3 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                {saving ? "Processing..." : "Add administrator"}
-              </button>
+                <Button
+                  type="submit"
+                  disabled={adminLoading}
+                  className="bg-[#8B2CFF] text-white hover:bg-[#B45CFF]"
+                >
+                  {adminLoading ? "Processing..." : "Create administrator"}
+                </Button>
+              </div>
             </form>
 
+            {adminMessage && (
+              <p className="break-words text-sm text-[#C7CBD6]">
+                {adminMessage}
+              </p>
+            )}
+
             {adminError && (
-              <p role="alert" className="mt-4 text-sm text-[#EA3943]">
+              <p className="break-words text-sm text-[#EA3943]">
                 {adminError}
               </p>
             )}
 
-            {adminSuccess && (
-              <p role="status" className="mt-4 text-sm text-[#16C784]">
-                {adminSuccess}
-              </p>
-            )}
+            <div className="space-y-3">
+              <h3 className="font-medium">Current administrators</h3>
 
-            {resetLink && (
-              <div className="mt-4 rounded-lg border border-[#302044] p-4">
-                <p className="text-sm font-semibold">
-                  Password-reset link generated
-                </p>
-                <p className="mt-2 break-all text-xs text-[#C7CBD6]">
-                  {resetLink}
-                </p>
-                <button
-                  type="button"
-                  onClick={() => {
-                    void navigator.clipboard.writeText(resetLink);
-                  }}
-                  className="mt-3 rounded-lg border border-[#302044] px-4 py-2 text-sm"
-                >
-                  Copy reset link
-                </button>
-                <p className="mt-2 text-xs text-[#8E91A3]">
-                  Share this link privately with the administrator.
-                  Do not post it publicly.
-                </p>
-              </div>
-            )}
-
-            <div className="mt-8">
-              <h4 className="font-semibold">Current administrators</h4>
-
-              {adminLoading ? (
-                <p className="mt-4 text-sm text-[#8E91A3]">
+              {adminListLoading ? (
+                <p className="text-sm text-[#C7CBD6]">
                   Loading administrators...
                 </p>
               ) : administrators.length === 0 ? (
-                <p className="mt-4 text-sm text-[#8E91A3]">
-                  No administrator accounts found.
+                <p className="text-sm text-[#C7CBD6]">
+                  No administrators found.
                 </p>
               ) : (
-                <div className="mt-4 space-y-3">
+                <div className="space-y-3">
                   {administrators.map((admin) => (
                     <div
                       key={admin.uid}
-                      className="flex flex-col justify-between gap-4 rounded-lg border border-[#302044] p-4 sm:flex-row sm:items-center"
+                      className="flex flex-col justify-between gap-3 rounded-lg border border-[#302044] bg-[#080810] p-4 sm:flex-row sm:items-center"
                     >
                       <div className="min-w-0">
                         <p className="break-all font-medium">
-                          {admin.email ?? "No email"}
+                          {admin.email || "No email"}
                         </p>
-                        <p className="mt-1 text-xs capitalize text-[#B45CFF]">
+                        <p className="mt-1 text-xs capitalize text-[#C7CBD6]">
                           {admin.role.replaceAll("_", " ")}
-                        </p>
-                        <p className="mt-1 text-xs text-[#8E91A3]">
-                          {admin.disabled ? "Account disabled" : "Account active"}
                         </p>
                       </div>
 
-                      {admin.uid !==
-                        "HdZrmjUY8If9VyM8QBU7kYeSNjx1" && (
-                        <button
+                      {admin.uid !== user?.uid && (
+                        <Button
                           type="button"
-                          disabled={saving}
-                          onClick={() =>
-                            void handleRevoke(admin.uid, admin.email)
-                          }
-                          className="rounded-lg border border-[#EA3943]/50 px-4 py-2 text-sm text-[#EA3943] disabled:opacity-50"
+                          variant="outline"
+                          onClick={() => handleRevokeAdmin(admin.uid)}
+                          className="border-[#EA3943] text-[#EA3943] hover:bg-[#EA3943]/10"
                         >
                           Revoke access
-                        </button>
+                        </Button>
                       )}
                     </div>
                   ))}
@@ -468,30 +465,166 @@ function AdminDashboard() {
           </section>
         )}
 
-        <h3 className="mb-4 mt-10 text-lg font-semibold">
-          Administration modules
-        </h3>
+        <section className="space-y-5 rounded-xl border border-[#302044] bg-[#151522] p-5">
+          <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+            <div>
+              <h2 className="text-lg font-semibold">Project Management</h2>
+              <p className="mt-1 text-sm text-[#C7CBD6]">
+                Review incoming project submissions.
+              </p>
+            </div>
 
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {[
-            ["Project Management", "Review project submissions and publication decisions."],
-            ["Evidence Review", "Examine submitted evidence and assessments."],
-            ["Reviewer Management", "Manage authorized reviewers and responsibilities."],
-          ].map(([title, description]) => (
-            <section
-              key={title}
-              className="rounded-xl border border-[#302044] bg-[#151522] p-5"
+            <Button
+              type="button"
+              onClick={loadProjectSubmissions}
+              disabled={projectLoading}
+              variant="outline"
+              className="border-[#302044] text-white hover:bg-[#080810]"
             >
-              <h4 className="font-semibold">{title}</h4>
-              <p className="mt-2 text-sm text-[#8E91A3]">
-                {description}
+              {projectLoading ? "Refreshing..." : "Refresh submissions"}
+            </Button>
+          </div>
+
+          {projectError && (
+            <p className="break-words text-sm text-[#EA3943]">
+              {projectError}
+            </p>
+          )}
+
+          {projectLoading ? (
+            <p className="text-sm text-[#C7CBD6]">
+              Loading project submissions...
+            </p>
+          ) : projectSubmissions.length === 0 ? (
+            <div className="rounded-lg border border-[#302044] bg-[#080810] p-5 text-sm text-[#C7CBD6]">
+              No project submissions found.
+            </div>
+          ) : (
+            <div className="space-y-4">
+              <p className="text-sm text-[#C7CBD6]">
+                Showing {projectSubmissions.length} most recent submissions.
               </p>
-              <p className="mt-4 text-xs text-[#B45CFF]">
-                Not connected yet
-              </p>
-            </section>
-          ))}
-        </div>
+
+              {projectSubmissions.map((project) => (
+                <article
+                  key={project.submissionId}
+                  className="space-y-4 rounded-lg border border-[#302044] bg-[#080810] p-4"
+                >
+                  <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-start">
+                    <div>
+                      <h3 className="text-base font-semibold">
+                        {project.projectName}
+                      </h3>
+                      <p className="mt-1 text-sm text-[#C7CBD6]">
+                        {project.tokenName} ({project.symbol}) · {project.chain}
+                      </p>
+                    </div>
+
+                    <span className="w-fit rounded-full border border-[#8B2CFF]/50 px-3 py-1 text-xs capitalize text-[#B45CFF]">
+                      {project.status.replaceAll("_", " ")}
+                    </span>
+                  </div>
+
+                  <div className="grid gap-3 text-sm sm:grid-cols-2">
+                    <div>
+                      <p className="text-xs text-[#C7CBD6]">Contract</p>
+                      <p className="break-all">{project.contract}</p>
+                    </div>
+
+                    <div>
+                      <p className="text-xs text-[#C7CBD6]">Contact email</p>
+                      <p className="break-all">{project.email || "Not provided"}</p>
+                    </div>
+
+                    <div>
+                      <p className="text-xs text-[#C7CBD6]">Website</p>
+                      {project.website ? (
+                        <a
+                          href={project.website}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="break-all text-[#B45CFF] hover:underline"
+                        >
+                          {project.website}
+                        </a>
+                      ) : (
+                        <p>Not provided</p>
+                      )}
+                    </div>
+
+                    <div>
+                      <p className="text-xs text-[#C7CBD6]">Submitted</p>
+                      <p>
+                        {project.createdAt
+                          ? new Date(project.createdAt).toLocaleString()
+                          : "Date unavailable"}
+                      </p>
+                    </div>
+                  </div>
+
+                  {(project.telegram || project.x) && (
+                    <div className="flex flex-wrap gap-4 text-sm">
+                      {project.telegram && (
+                        <a
+                          href={project.telegram}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-[#B45CFF] hover:underline"
+                        >
+                          Telegram
+                        </a>
+                      )}
+
+                      {project.x && (
+                        <a
+                          href={project.x}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-[#B45CFF] hover:underline"
+                        >
+                          X profile
+                        </a>
+                      )}
+                    </div>
+                  )}
+
+                  <div>
+                    <p className="text-xs text-[#C7CBD6]">Project description</p>
+                    <p className="mt-1 whitespace-pre-wrap text-sm text-[#C7CBD6]">
+                      {project.description || "No description provided."}
+                    </p>
+                  </div>
+
+                  <div className="border-t border-[#302044] pt-3">
+                    <p className="break-all text-xs text-[#777]">
+                      Submission reference: {project.submissionId}
+                    </p>
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
+        </section>
+
+        <section className="grid gap-5 md:grid-cols-2">
+          <div className="rounded-xl border border-[#302044] bg-[#151522] p-5">
+            <h2 className="font-semibold">Evidence Review</h2>
+            <p className="mt-2 text-sm text-[#C7CBD6]">
+              Evidence review tools will be connected in a later stage.
+            </p>
+          </div>
+
+          <div className="rounded-xl border border-[#302044] bg-[#151522] p-5">
+            <h2 className="font-semibold">Reviewer Management</h2>
+            <p className="mt-2 text-sm text-[#C7CBD6]">
+              Reviewer assignment and permissions will be connected in a later stage.
+            </p>
+          </div>
+        </section>
+
+        <footer className="border-t border-[#302044] pt-5 text-center text-xs text-[#777]">
+          ORACLE SCREENER · Internal administration
+        </footer>
       </div>
     </main>
   );
