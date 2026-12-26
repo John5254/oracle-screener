@@ -165,3 +165,103 @@ export const listProjectSubmissions = createServerFn({
       total: allSubmissions.length,
     };
   });
+
+
+export const getProjectSubmission = createServerFn({
+  method: "POST",
+})
+  .validator((input: unknown) => {
+    if (
+      typeof input !== "object" ||
+      input === null ||
+      !("idToken" in input) ||
+      typeof input.idToken !== "string" ||
+      !input.idToken ||
+      input.idToken.length > 10_000 ||
+      !("submissionId" in input) ||
+      typeof input.submissionId !== "string" ||
+      !input.submissionId.trim() ||
+      input.submissionId.length > 200
+    ) {
+      throw new Error("Invalid request.");
+    }
+
+    return {
+      idToken: input.idToken,
+      submissionId: input.submissionId.trim(),
+    };
+  })
+  .handler(async ({ data }) => {
+    const { getAdminAuth } = await import("./firebase-admin-auth");
+
+    const adminAuth = getAdminAuth();
+
+    const decodedToken = await adminAuth.verifyIdToken(
+      data.idToken,
+      true,
+    );
+
+    const role = decodedToken.oracleRole;
+
+    if (!isAdminRole(role)) {
+      throw new Error("Administrator access required.");
+    }
+
+    const requiresAdminClaim =
+      role === "super_admin" || role === "admin";
+
+    if (
+      (requiresAdminClaim && decodedToken.admin !== true) ||
+      (!requiresAdminClaim && decodedToken.admin === true)
+    ) {
+      throw new Error("Invalid administrator permissions.");
+    }
+
+    
+    const { getAdminDb } = await import("./firebase-admin");
+
+    const db = getAdminDb();
+
+    const document = await db
+      .collection("project_submissions")
+      .doc(data.submissionId)
+      .get();
+
+    if (!document.exists) {
+      throw new Error("Project submission not found.");
+    }
+
+    const item = document.data()!;
+
+    const submittedAt = item.submittedAt ?? item.createdAt;
+
+    return {
+      ok: true as const,
+      submission: {
+        submissionId: document.id,
+        projectName: safeString(
+          item.projectName ?? item.name,
+        ),
+        tokenName: safeString(
+          item.tokenName ?? item.name,
+        ),
+        symbol: safeString(item.symbol),
+        chain: safeString(
+          item.chain ?? item.blockchain,
+        ),
+        contract: safeString(
+          item.contract ?? item.contractAddress,
+        ),
+        website: safeString(item.website),
+        telegram: safeString(item.telegram),
+        x: safeString(item.x),
+        email: safeString(item.email),
+        description: safeString(item.description),
+        status: safeString(item.status) || "under_review",
+        createdAt: toIsoString(submittedAt),
+        updatedAt: toIsoString(item.updatedAt),
+        approvedAt: toIsoString(item.approvedAt),
+      },
+    };
+  });
+
