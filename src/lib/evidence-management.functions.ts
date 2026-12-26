@@ -1,6 +1,5 @@
 
 import { createServerFn } from "@tanstack/react-start";
-import { Timestamp } from "firebase-admin/firestore";
 
 import {
   validateEvidenceDraft,
