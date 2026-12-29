@@ -89,7 +89,12 @@ function EvidenceReviewPage() {
 
         if (active) {
           setIdToken(token);
-          setProjects(result.projects as Project[]);
+
+          setProjects(
+            Array.isArray(result.projects)
+              ? (result.projects as Project[])
+              : []
+          );
         }
       } catch (err) {
         if (active) {
@@ -130,7 +135,11 @@ function EvidenceReviewPage() {
         throw new Error("Could not load project evidence.");
       }
 
-      setEvidence(result.evidence as Evidence[]);
+      setEvidence(
+        Array.isArray(result.evidence)
+          ? (result.evidence as Evidence[])
+          : []
+      );
     } catch (err) {
       setError(
         err instanceof Error
