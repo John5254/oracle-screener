@@ -84,6 +84,8 @@ function toIsoString(value: unknown): string | null {
   return null;
 }
 
+// SUBMIT EVIDENCE
+
 export const submitEvidence = createServerFn({
   method: "POST",
 })
@@ -180,6 +182,8 @@ export const submitEvidence = createServerFn({
     };
   });
 
+// LIST PROJECT EVIDENCE
+
 export const listProjectEvidence = createServerFn({
   method: "POST",
 })
@@ -232,12 +236,23 @@ export const listProjectEvidence = createServerFn({
         submittedBy: safeString(item.submittedBy) || null,
         collectedAt: toIsoString(item.collectedAt),
         createdAt: toIsoString(item.createdAt),
-        verificationStatus: item.verificationStatus,
+
+        // Moderation details
         reviewStatus: item.reviewStatus,
+        reviewedBy: safeString(item.reviewedBy) || null,
+        reviewedAt: toIsoString(item.reviewedAt),
+        reviewReason: safeString(item.reviewReason) || null,
+
+        // Verification details
+        verificationStatus: item.verificationStatus,
         verifiedBy: safeString(item.verifiedBy) || null,
         verifiedAt: toIsoString(item.verifiedAt),
+        verificationReason:
+          safeString(item.verificationReason) || null,
+
         sourceHash: safeString(item.sourceHash) || null,
         notes: safeString(item.notes) || null,
+        updatedAt: toIsoString(item.updatedAt),
       };
     });
 
@@ -248,6 +263,117 @@ export const listProjectEvidence = createServerFn({
     };
   });
 
+// MODERATE EVIDENCE
+
+export const moderateEvidence = createServerFn({
+  method: "POST",
+})
+  .validator((input: unknown) => {
+    if (
+      typeof input !== "object" ||
+      input === null ||
+      !("idToken" in input) ||
+      typeof input.idToken !== "string" ||
+      !input.idToken ||
+      input.idToken.length > 10_000 ||
+      !("evidenceId" in input) ||
+      typeof input.evidenceId !== "string" ||
+      !input.evidenceId.trim() ||
+      input.evidenceId.length > 200 ||
+      !("decision" in input) ||
+      !["accepted", "rejected", "disputed"].includes(
+        String(input.decision),
+      ) ||
+      !("reason" in input) ||
+      typeof input.reason !== "string" ||
+      input.reason.trim().length > 2000
+    ) {
+      throw new Error("Invalid evidence moderation request.");
+    }
+
+    const decision = input.decision as
+      | "accepted"
+      | "rejected"
+      | "disputed";
+
+    const reason = input.reason.trim();
+
+    if (decision !== "accepted" && !reason) {
+      throw new Error("A reason is required for this decision.");
+    }
+
+    return {
+      idToken: input.idToken,
+      evidenceId: input.evidenceId.trim(),
+      decision,
+      reason,
+    };
+  })
+  .handler(async ({ data }) => {
+    const reviewer = await verifyEvidenceAdmin(data.idToken);
+
+    const { getAdminDb } = await import("./firebase-admin");
+    const { FieldValue } = await import("firebase-admin/firestore");
+
+    const db = getAdminDb();
+
+    const evidenceRef = db
+      .collection("project_evidence")
+      .doc(data.evidenceId);
+
+    const auditRef = db
+      .collection("project_evidence_audit")
+      .doc();
+
+    await db.runTransaction(async (transaction) => {
+      const snapshot = await transaction.get(evidenceRef);
+
+      if (!snapshot.exists) {
+        throw new Error("Evidence record not found.");
+      }
+
+      const current = snapshot.data()!;
+
+      if (current.reviewStatus !== "pending") {
+        throw new Error(
+          "Only pending evidence can receive a moderation decision.",
+        );
+      }
+
+      if (current.verificationStatus === "verified") {
+        throw new Error("Verified evidence cannot be moderated.");
+      }
+
+      const now = new Date();
+
+      transaction.update(evidenceRef, {
+        reviewStatus: data.decision,
+        reviewedBy: reviewer.uid,
+        reviewedAt: now,
+        reviewReason: data.reason || null,
+        updatedAt: now,
+      });
+
+      transaction.create(auditRef, {
+        evidenceId: data.evidenceId,
+        projectId: safeString(current.projectId),
+        action: "moderation",
+        previousReviewStatus: current.reviewStatus,
+        newReviewStatus: data.decision,
+        reviewerUid: reviewer.uid,
+        reviewerRole: reviewer.role,
+        reason: data.reason || null,
+        createdAt: FieldValue.serverTimestamp(),
+      });
+    });
+
+    return {
+      ok: true as const,
+      message: "Evidence moderation decision recorded.",
+    };
+  });
+
+// VERIFY EVIDENCE
 
 export const verifyEvidence = createServerFn({
   method: "POST",
@@ -283,7 +409,7 @@ export const verifyEvidence = createServerFn({
 
     if (reviewer.role === "evidence_moderator") {
       throw new Error(
-        "Evidence moderators cannot verify evidence."
+        "Evidence moderators cannot verify evidence.",
       );
     }
 
@@ -311,7 +437,7 @@ export const verifyEvidence = createServerFn({
 
       if (current.reviewStatus !== "accepted") {
         throw new Error(
-          "Only accepted evidence can be verified."
+          "Only accepted evidence can be verified.",
         );
       }
 
@@ -348,3 +474,4 @@ export const verifyEvidence = createServerFn({
       message: "Evidence successfully verified.",
     };
   });
+  
