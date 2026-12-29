@@ -1,4 +1,3 @@
-
 import { createServerFn } from "@tanstack/react-start";
 
 import {
@@ -340,6 +339,13 @@ export const moderateEvidence = createServerFn({
         );
       }
 
+      // Prevent reviewers from moderating their own submissions.
+      if (current.submittedBy === reviewer.uid) {
+        throw new Error(
+          "You cannot moderate evidence you submitted.",
+        );
+      }
+
       if (current.verificationStatus === "verified") {
         throw new Error("Verified evidence cannot be moderated.");
       }
@@ -445,6 +451,13 @@ export const verifyEvidence = createServerFn({
         throw new Error("Evidence is already verified.");
       }
 
+      // Prevent submitters from verifying their own submissions.
+      if (current.submittedBy === reviewer.uid) {
+        throw new Error(
+          "You cannot verify evidence you submitted.",
+        );
+      }
+
       const now = new Date();
 
       transaction.update(evidenceRef, {
@@ -474,4 +487,3 @@ export const verifyEvidence = createServerFn({
       message: "Evidence successfully verified.",
     };
   });
-  
