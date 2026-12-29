@@ -1,14 +1,11 @@
+
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { onAuthStateChanged, signOut } from "firebase/auth";
 import { auth } from "../lib/firebase";
 import { verifyAdminIdentity } from "../lib/admin-auth.functions";
-import {
-  listProjectSubmissions,
-} from "../lib/project-management.functions";
-import {
-  listProjectEvidence,
-} from "../lib/evidence-management.functions";
+import { listProjectSubmissions } from "../lib/project-management.functions";
+import { listProjectEvidence } from "../lib/evidence-management.functions";
 
 type Project = {
   submissionId: string;
@@ -52,6 +49,8 @@ function EvidenceReviewPage() {
   const [evidenceLoading, setEvidenceLoading] = useState(false);
 
   useEffect(() => {
+    let active = true;
+
     const unsubscribe = onAuthStateChanged(auth, async (user) => {
       if (!user) {
         await navigate({ to: "/admin/login" });
@@ -60,31 +59,46 @@ function EvidenceReviewPage() {
 
       try {
         const token = await user.getIdToken(true);
-        await verifyAdminIdentity({ data: { idToken: token } });
 
-        setIdToken(token);
+        const identity = await verifyAdminIdentity({
+          data: { idToken: token },
+        });
+
+        if (!identity.ok) {
+          throw new Error("Administrator authentication failed.");
+        }
 
         const result = await listProjectSubmissions({
           data: { idToken: token },
         });
 
         if (!result.ok) {
-          throw new Error("Could not load projects.");
+          throw new Error("Could not load project submissions.");
         }
 
-        setProjects(result.projects as Project[]);
+        if (active) {
+          setIdToken(token);
+          setProjects(result.projects as Project[]);
+        }
       } catch (err) {
-        setError(
-          err instanceof Error
-            ? err.message
-            : "Unable to load evidence review.",
-        );
+        if (active) {
+          setError(
+            err instanceof Error
+              ? err.message
+              : "Unable to load Evidence Review."
+          );
+        }
       } finally {
-        setLoading(false);
+        if (active) {
+          setLoading(false);
+        }
       }
     });
 
-    return () => unsubscribe();
+    return () => {
+      active = false;
+      unsubscribe();
+    };
   }, [navigate]);
 
   async function loadEvidence(projectId: string) {
@@ -92,7 +106,7 @@ function EvidenceReviewPage() {
     setEvidence([]);
     setError("");
 
-    if (!projectId) return;
+    if (!projectId || !idToken) return;
 
     setEvidenceLoading(true);
 
@@ -113,13 +127,14 @@ function EvidenceReviewPage() {
       setError(
         err instanceof Error
           ? err.message
-          : "Failed to load evidence.",
+          : "Failed to load evidence."
       );
     } finally {
       setEvidenceLoading(false);
     }
   }
-    async function handleLogout() {
+
+  async function handleLogout() {
     await signOut(auth);
     await navigate({ to: "/admin/login" });
   }
@@ -137,9 +152,7 @@ function EvidenceReviewPage() {
       <div className="mx-auto max-w-6xl">
         <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-bold">
-              Evidence Review
-            </h1>
+            <h1 className="text-2xl font-bold">Evidence Review</h1>
             <p className="mt-2 text-sm text-[#C7CBD6]">
               Inspect evidence submitted for ORACLE projects.
             </p>
@@ -175,9 +188,7 @@ function EvidenceReviewPage() {
 
           <select
             value={selectedProject}
-            onChange={(event) =>
-              loadEvidence(event.target.value)
-            }
+            onChange={(event) => loadEvidence(event.target.value)}
             className="w-full rounded-lg border border-[#302044] bg-[#080810] p-3 text-white"
           >
             <option value="">Choose a project</option>
@@ -199,7 +210,7 @@ function EvidenceReviewPage() {
 
         {selectedProject && (
           <section>
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <div className="mb-4 flex items-center justify-between">
               <h2 className="text-lg font-semibold">
                 Submitted Evidence
               </h2>
@@ -224,12 +235,11 @@ function EvidenceReviewPage() {
                     key={item.id}
                     className="rounded-xl border border-[#302044] bg-[#151522] p-5"
                   >
-                    <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="flex flex-wrap justify-between gap-3">
                       <div>
                         <h3 className="text-lg font-semibold">
                           {item.title}
                         </h3>
-
                         <p className="mt-2 text-sm text-[#C7CBD6]">
                           {item.description}
                         </p>
@@ -241,45 +251,13 @@ function EvidenceReviewPage() {
                     </div>
 
                     <div className="mt-5 grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
+                      <p>Category: {item.category}</p>
+                      <p>Source: {item.sourceType}</p>
+                      <p>Collection method: {item.collectionMethod}</p>
+                      <p>Verification: {item.verificationStatus}</p>
+                      <p>Submitted by: {item.submittedBy || "Not available"}</p>
                       <p>
-                        <span className="text-[#8F8F9F]">
-                          Category:
-                        </span>{" "}
-                        {item.category}
-                      </p>
-
-                      <p>
-                        <span className="text-[#8F8F9F]">
-                          Source:
-                        </span>{" "}
-                        {item.sourceType}
-                      </p>
-
-                      <p>
-                        <span className="text-[#8F8F9F]">
-                          Collection method:
-                        </span>{" "}
-                        {item.collectionMethod}
-                      </p>
-
-                      <p>
-                        <span className="text-[#8F8F9F]">
-                          Verification:
-                        </span>{" "}
-                        {item.verificationStatus}
-                      </p>
-
-                      <p>
-                        <span className="text-[#8F8F9F]">
-                          Submitted by:
-                        </span>{" "}
-                        {item.submittedBy || "Not available"}
-                      </p>
-
-                      <p>
-                        <span className="text-[#8F8F9F]">
-                          Collected:
-                        </span>{" "}
+                        Collected:{" "}
                         {item.collectedAt
                           ? new Date(item.collectedAt).toLocaleString()
                           : "Not available"}
@@ -288,9 +266,7 @@ function EvidenceReviewPage() {
 
                     {item.sourceUrl && (
                       <p className="mt-4 break-all text-sm">
-                        <span className="text-[#8F8F9F]">
-                          Evidence source:
-                        </span>{" "}
+                        Evidence source:{" "}
                         <a
                           href={item.sourceUrl}
                           target="_blank"
