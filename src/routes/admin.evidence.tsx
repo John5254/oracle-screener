@@ -35,6 +35,17 @@ type Evidence = {
 
 export const Route = createFileRoute("/admin/evidence")({
   component: EvidenceReviewPage,
+
+  errorComponent: ({ error }) => (
+    <main className="min-h-screen bg-[#080810] p-6 text-white">
+      <h2 className="mb-4 text-xl font-bold text-red-400">
+        Evidence Review Error
+      </h2>
+      <pre className="whitespace-pre-wrap break-words text-sm text-[#C7CBD6]">
+        {error.message}
+      </pre>
+    </main>
+  ),
 });
 
 function EvidenceReviewPage() {
@@ -112,10 +123,7 @@ function EvidenceReviewPage() {
 
     try {
       const result = await listProjectEvidence({
-        data: {
-          idToken,
-          projectId,
-        },
+        data: { idToken, projectId },
       });
 
       if (!result.ok) {
@@ -221,9 +229,7 @@ function EvidenceReviewPage() {
             </div>
 
             {evidenceLoading ? (
-              <p className="text-[#C7CBD6]">
-                Loading evidence...
-              </p>
+              <p className="text-[#C7CBD6]">Loading evidence...</p>
             ) : evidence.length === 0 ? (
               <div className="rounded-xl border border-[#302044] bg-[#151522] p-6 text-center text-[#C7CBD6]">
                 No evidence records found for this project.
