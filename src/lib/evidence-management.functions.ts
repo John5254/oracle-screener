@@ -247,3 +247,104 @@ export const listProjectEvidence = createServerFn({
       total: records.length,
     };
   });
+
+
+export const verifyEvidence = createServerFn({
+  method: "POST",
+})
+  .validator((input: unknown) => {
+    if (
+      typeof input !== "object" ||
+      input === null ||
+      !("idToken" in input) ||
+      typeof input.idToken !== "string" ||
+      !input.idToken ||
+      input.idToken.length > 10_000 ||
+      !("evidenceId" in input) ||
+      typeof input.evidenceId !== "string" ||
+      !input.evidenceId.trim() ||
+      input.evidenceId.length > 200 ||
+      !("reason" in input) ||
+      typeof input.reason !== "string" ||
+      !input.reason.trim() ||
+      input.reason.trim().length > 2000
+    ) {
+      throw new Error("Invalid evidence verification request.");
+    }
+
+    return {
+      idToken: input.idToken,
+      evidenceId: input.evidenceId.trim(),
+      reason: input.reason.trim(),
+    };
+  })
+  .handler(async ({ data }) => {
+    const reviewer = await verifyEvidenceAdmin(data.idToken);
+
+    if (reviewer.role === "evidence_moderator") {
+      throw new Error(
+        "Evidence moderators cannot verify evidence."
+      );
+    }
+
+    const { getAdminDb } = await import("./firebase-admin");
+    const { FieldValue } = await import("firebase-admin/firestore");
+
+    const db = getAdminDb();
+
+    const evidenceRef = db
+      .collection("project_evidence")
+      .doc(data.evidenceId);
+
+    const auditRef = db
+      .collection("project_evidence_audit")
+      .doc();
+
+    await db.runTransaction(async (transaction) => {
+      const snapshot = await transaction.get(evidenceRef);
+
+      if (!snapshot.exists) {
+        throw new Error("Evidence record not found.");
+      }
+
+      const current = snapshot.data()!;
+
+      if (current.reviewStatus !== "accepted") {
+        throw new Error(
+          "Only accepted evidence can be verified."
+        );
+      }
+
+      if (current.verificationStatus === "verified") {
+        throw new Error("Evidence is already verified.");
+      }
+
+      const now = new Date();
+
+      transaction.update(evidenceRef, {
+        verificationStatus: "verified",
+        verifiedBy: reviewer.uid,
+        verifiedAt: now,
+        verificationReason: data.reason,
+        updatedAt: now,
+      });
+
+      transaction.create(auditRef, {
+        evidenceId: data.evidenceId,
+        projectId: safeString(current.projectId),
+        action: "verification",
+        previousVerificationStatus:
+          current.verificationStatus,
+        newVerificationStatus: "verified",
+        reviewerUid: reviewer.uid,
+        reviewerRole: reviewer.role,
+        reason: data.reason,
+        createdAt: FieldValue.serverTimestamp(),
+      });
+    });
+
+    return {
+      ok: true as const,
+      message: "Evidence successfully verified.",
+    };
+  });
