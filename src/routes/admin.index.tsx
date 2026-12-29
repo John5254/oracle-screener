@@ -1,6 +1,6 @@
-
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
+import type { FormEvent } from "react";
 import { onAuthStateChanged, signOut } from "firebase/auth";
 import { auth } from "../lib/firebase";
 import { verifyAdminIdentity } from "../lib/admin-auth.functions";
@@ -129,7 +129,10 @@ function AdminDashboard() {
         try {
           await signOut(auth);
         } catch (signOutError) {
-          console.error("Failed to clear unauthorized session:", signOutError);
+          console.error(
+            "Failed to clear unauthorized session:",
+            signOutError,
+          );
         }
 
         if (active) {
@@ -171,7 +174,9 @@ function AdminDashboard() {
       }
     } catch (err) {
       console.error("Administrator listing failed:", err);
-      setAdminError("Unable to load administrators. Please try again.");
+      setAdminError(
+        "Unable to load administrators. Please try again.",
+      );
     } finally {
       setAdminLoading(false);
     }
@@ -218,7 +223,7 @@ function AdminDashboard() {
   }, [role]);
 
   async function handleCreateAdministrator(
-    event: React.FormEvent<HTMLFormElement>,
+    event: FormEvent<HTMLFormElement>,
   ) {
     event.preventDefault();
 
@@ -261,7 +266,10 @@ function AdminDashboard() {
     }
   }
 
-  async function handleRevoke(uid: string, adminEmail: string | null) {
+  async function handleRevoke(
+    uid: string,
+    adminEmail: string | null,
+  ) {
     const user = auth.currentUser;
 
     if (!user || role !== "super_admin") return;
@@ -324,9 +332,11 @@ function AdminDashboard() {
           <h1 className="text-xl font-bold text-white">
             Access verification failed
           </h1>
+
           <p role="alert" className="mt-3 text-sm text-[#C7CBD6]">
             {error || "Your administrator access could not be verified."}
           </p>
+
           <button
             onClick={handleLogout}
             className="mt-6 w-full rounded-lg bg-[#8B2CFF] px-4 py-3 text-sm font-semibold text-white"
@@ -337,7 +347,7 @@ function AdminDashboard() {
       </main>
     );
   }
-  
+
   return (
     <main className="min-h-screen bg-[#080810] text-white">
       <header className="border-b border-[#302044] bg-[#151522]">
@@ -348,6 +358,7 @@ function AdminDashboard() {
               alt="ORACLE"
               className="h-10 w-10 object-contain"
             />
+
             <div>
               <h1 className="text-lg font-bold">ORACLE</h1>
               <p className="text-xs text-[#8E91A3]">Administration</p>
@@ -364,14 +375,21 @@ function AdminDashboard() {
       </header>
 
       <div className="mx-auto max-w-7xl px-5 py-10">
-        <p className="text-sm text-[#B45CFF]">Secure administration</p>
-        <h2 className="mt-2 text-3xl font-bold">Admin Dashboard</h2>
+        <p className="text-sm text-[#B45CFF]">
+          Secure administration
+        </p>
+
+        <h2 className="mt-2 text-3xl font-bold">
+          Admin Dashboard
+        </h2>
 
         <section className="mt-8 rounded-xl border border-[#302044] bg-[#151522] p-5">
           <p className="text-xs uppercase text-[#8E91A3]">
             Signed-in account
           </p>
+
           <p className="mt-2 font-medium">{email}</p>
+
           <p className="mt-2 text-sm capitalize text-[#B45CFF]">
             Role: {role.replaceAll("_", " ")}
           </p>
@@ -384,9 +402,11 @@ function AdminDashboard() {
                 <p className="text-sm text-[#B45CFF]">
                   Super Admin only
                 </p>
+
                 <h3 className="mt-1 text-xl font-bold">
                   Administrator Management
                 </h3>
+
                 <p className="mt-2 text-sm text-[#8E91A3]">
                   Manage who has administrator access to ORACLE.
                 </p>
@@ -406,7 +426,10 @@ function AdminDashboard() {
               onSubmit={handleCreateAdministrator}
               className="mt-7 rounded-lg border border-[#302044] p-4"
             >
-              <h4 className="font-semibold">Add administrator</h4>
+              <h4 className="font-semibold">
+                Add administrator
+              </h4>
+
               <p className="mt-1 text-sm text-[#8E91A3]">
                 Enter the email address of the person you want to authorize.
               </p>
@@ -455,9 +478,11 @@ function AdminDashboard() {
                 <p className="text-sm font-semibold">
                   Password-reset link generated
                 </p>
+
                 <p className="mt-2 break-all text-xs text-[#C7CBD6]">
                   {resetLink}
                 </p>
+
                 <button
                   type="button"
                   onClick={() => {
@@ -467,6 +492,7 @@ function AdminDashboard() {
                 >
                   Copy reset link
                 </button>
+
                 <p className="mt-2 text-xs text-[#8E91A3]">
                   Share this link privately with the administrator.
                   Do not post it publicly.
@@ -475,7 +501,9 @@ function AdminDashboard() {
             )}
 
             <div className="mt-8">
-              <h4 className="font-semibold">Current administrators</h4>
+              <h4 className="font-semibold">
+                Current administrators
+              </h4>
 
               {adminLoading ? (
                 <p className="mt-4 text-sm text-[#8E91A3]">
@@ -496,11 +524,15 @@ function AdminDashboard() {
                         <p className="break-all font-medium">
                           {admin.email ?? "No email"}
                         </p>
+
                         <p className="mt-1 text-xs capitalize text-[#B45CFF]">
                           {admin.role.replaceAll("_", " ")}
                         </p>
+
                         <p className="mt-1 text-xs text-[#8E91A3]">
-                          {admin.disabled ? "Account disabled" : "Account active"}
+                          {admin.disabled
+                            ? "Account disabled"
+                            : "Account active"}
                         </p>
                       </div>
 
@@ -524,12 +556,17 @@ function AdminDashboard() {
             </div>
           </section>
         )}
-
-        <section className="mt-10 rounded-xl border border-[#302044] bg-[#151522] p-5 sm:p-7">
+                <section className="mt-10 rounded-xl border border-[#302044] bg-[#151522] p-5 sm:p-7">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <p className="text-sm text-[#B45CFF]">Submission oversight</p>
-              <h3 className="mt-1 text-xl font-bold">Project Management</h3>
+              <p className="text-sm text-[#B45CFF]">
+                Submission oversight
+              </p>
+
+              <h3 className="mt-1 text-xl font-bold">
+                Project Management
+              </h3>
+
               <p className="mt-2 text-sm text-[#8E91A3]">
                 View submitted projects awaiting ORACLE review.
               </p>
@@ -541,7 +578,9 @@ function AdminDashboard() {
               disabled={projectLoading}
               className="rounded-lg border border-[#302044] px-4 py-2 text-sm text-[#C7CBD6] disabled:opacity-50"
             >
-              {projectLoading ? "Refreshing..." : "Refresh submissions"}
+              {projectLoading
+                ? "Refreshing..."
+                : "Refresh submissions"}
             </button>
           </div>
 
@@ -577,8 +616,10 @@ function AdminDashboard() {
                       <h4 className="font-semibold">
                         {project.projectName || "Unnamed project"}
                       </h4>
+
                       <p className="mt-1 text-sm text-[#8E91A3]">
-                        {project.tokenName} ({project.symbol}) · {project.chain}
+                        {project.tokenName} ({project.symbol}) ·{" "}
+                        {project.chain}
                       </p>
                     </div>
 
@@ -589,210 +630,28 @@ function AdminDashboard() {
 
                   <div className="mt-5 grid gap-4 text-sm sm:grid-cols-2">
                     <div>
-                      <p className="text-xs text-[#8E91A3]">Contract address</p>
-                      <p className="mt-1 break-all">{project.contract || "Not provided"}</p>
-                    </div>
-
-                    <div>
-                      <p className="text-xs text-[#8E91A3]">Contact email</p>
-                      <p className="mt-1 break-all">{project.email || "Not provided"}</p>
-                    </div>
-
-                    <div>
-                      <p className="text-xs text-[#8E91A3]">Website</p>
-                      {project.website ? (
-                        <a
-                          href={project.website}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="mt-1 block break-all text-[#B45CFF] hover:underline"
-                        >
-                          {project.website}
-                        </a>
-                      ) : (
-                        <p className="mt-1">Not provided</p>
-                      )}
-                    </div>
-
-                    <div>
-                      <p className="text-xs text-[#8E91A3]">Submitted</p>
-                      <p className="mt-1">
-                        {project.createdAt
-                          ? new Date(project.createdAt).toLocaleString()
-                          : "Date unavailable"}
+                      <p className="text-xs text-[#8E91A3]">
+                        Contract address
                       </p>
-                    </div>
-                  </div>
-
-                  {(project.telegram || project.x) && (
-                    <div className="mt-4 flex flex-wrap gap-4 text-sm">
-                      {project.telegram && (
-                        <a
-                          href={project.telegram}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-[#B45CFF] hover:underline"
-                        >
-                          Telegram
-                        </a>
-                      )}
-
-                      {project.x && (
-                        <a
-                          href={project.x}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-[#B45CFF] hover:underline"
-                        >
-                          X profile
-                        </a>
-                      )}
-                    </div>
-                  )}
-
-                  <div className="mt-4">
-                    <p className="text-xs text-[#8E91A3]">Project description</p>
-                    <p className="mt-2 whitespace-pre-wrap text-sm text-[#C7CBD6]">
-                      {project.description || "No description provided."}
-                    </p>
-                  </div>
-
-                  <div className="mt-4 border-t border-[#302044] pt-3">
-                    <p className="break-all text-xs text-[#777]">
-                      Reference: {project.submissionId}
-                    </p>
-                  </div>
-                  
-<button
-  type="button"
-  onClick={() =>
-    navigate({
-      to: "/admin/projects/$submissionId",
-      params: {
-        submissionId: project.submissionId,
-      },
-    })
-  }
-  className="mt-4 rounded-lg bg-[#8B2CFF] px-4 py-2 text-sm font-medium text-white hover:bg-[#B45CFF]"
->
-  View Project Details →
-</button>
-                  
-
-                  
-                </article>
-              ))}
-            </div>
-          )}
-        </section>
-  <h3 className="mb-4 mt-10 text-lg font-semibold">
-          Administration modules
-        </h3>
-
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {[
-            ["Evidence Review", "Examine submitted evidence and assessments."],
-            ["Reviewer Management", "Manage authorized reviewers and responsibilities."],
-          ].map(([title, description]) => (
-            <section
-              key={title}
-              className="rounded-xl border border-[#302044] bg-[#151522] p-5"
-            >
-              <h4 className="font-semibold">{title}</h4>
-      
-              <p className="mt-2 text-sm text-[#8E91A3]">
-                {description}
-              </p>
-              <p className="mt-4 text-xs text-[#B45CFF]">
-                Not connected yet
-              </p>
-            </section>
-          ))}
-        </div>
-      </div>
-    </main>
-  );
-}
-
-        <section className="mt-10 rounded-xl border border-[#302044] bg-[#151522] p-5 sm:p-7">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <p className="text-sm text-[#B45CFF]">Submission oversight</p>
-              <h3 className="mt-1 text-xl font-bold">Project Management</h3>
-              <p className="mt-2 text-sm text-[#8E91A3]">
-                View submitted projects awaiting ORACLE review.
-              </p>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => void loadProjectSubmissions()}
-              disabled={projectLoading}
-              className="rounded-lg border border-[#302044] px-4 py-2 text-sm text-[#C7CBD6] disabled:opacity-50"
-            >
-              {projectLoading ? "Refreshing..." : "Refresh submissions"}
-            </button>
-          </div>
-
-          {projectError && (
-            <p role="alert" className="mt-4 text-sm text-[#EA3943]">
-              {projectError}
-            </p>
-          )}
-
-          {projectLoading ? (
-            <p className="mt-6 text-sm text-[#8E91A3]">
-              Loading project submissions...
-            </p>
-          ) : projectSubmissions.length === 0 ? (
-            <div className="mt-6 rounded-lg border border-[#302044] p-5">
-              <p className="text-sm text-[#8E91A3]">
-                No project submissions found.
-              </p>
-            </div>
-          ) : (
-            <div className="mt-6 space-y-4">
-              <p className="text-xs text-[#8E91A3]">
-                Showing {projectSubmissions.length} most recent submissions.
-              </p>
-
-              {projectSubmissions.map((project) => (
-                <article
-                  key={project.submissionId}
-                  className="rounded-lg border border-[#302044] bg-[#080810] p-4 sm:p-5"
-                >
-                  <div className="flex flex-col justify-between gap-3 sm:flex-row">
-                    <div>
-                      <h4 className="font-semibold">
-                        {project.projectName || "Unnamed project"}
-                      </h4>
-                      <p className="mt-1 text-sm text-[#8E91A3]">
-                        {project.tokenName} ({project.symbol}) · {project.chain}
-                      </p>
-                    </div>
-
-                    <span className="h-fit w-fit rounded-full border border-[#8B2CFF]/50 px-3 py-1 text-xs capitalize text-[#B45CFF]">
-                      {project.status.replaceAll("_", " ")}
-                    </span>
-                  </div>
-
-                  <div className="mt-5 grid gap-4 text-sm sm:grid-cols-2">
-                    <div>
-                      <p className="text-xs text-[#8E91A3]">Contract address</p>
                       <p className="mt-1 break-all">
                         {project.contract || "Not provided"}
                       </p>
                     </div>
 
                     <div>
-                      <p className="text-xs text-[#8E91A3]">Contact email</p>
+                      <p className="text-xs text-[#8E91A3]">
+                        Contact email
+                      </p>
                       <p className="mt-1 break-all">
                         {project.email || "Not provided"}
                       </p>
                     </div>
 
                     <div>
-                      <p className="text-xs text-[#8E91A3]">Website</p>
+                      <p className="text-xs text-[#8E91A3]">
+                        Website
+                      </p>
+
                       {project.website ? (
                         <a
                           href={project.website}
@@ -808,17 +667,22 @@ function AdminDashboard() {
                     </div>
 
                     <div>
-                      <p className="text-xs text-[#8E91A3]">Submitted</p>
+                      <p className="text-xs text-[#8E91A3]">
+                        Submitted
+                      </p>
+
                       <p className="mt-1">
                         {project.createdAt
-                          ? new Date(project.createdAt).toLocaleString()
+                          ? new Date(
+                              project.createdAt,
+                            ).toLocaleString()
                           : "Date unavailable"}
                       </p>
                     </div>
                   </div>
 
                   {(project.telegram || project.x) && (
-                    <div className="mt-4 flex flex-wrap gap-4 text-sm">
+                    <div className="mt-5 flex flex-wrap gap-4 text-sm">
                       {project.telegram && (
                         <a
                           href={project.telegram}
@@ -837,83 +701,99 @@ function AdminDashboard() {
                           rel="noopener noreferrer"
                           className="text-[#B45CFF] hover:underline"
                         >
-                          X profile
+                          X / Twitter
                         </a>
                       )}
                     </div>
                   )}
 
-                  <div className="mt-4">
-                    <p className="text-xs text-[#8E91A3]">Project description</p>
-                    <p className="mt-2 whitespace-pre-wrap text-sm text-[#C7CBD6]">
-                      {project.description || "No description provided."}
-                    </p>
-                  </div>
+                  {project.description && (
+                    <div className="mt-5">
+                      <p className="text-xs text-[#8E91A3]">
+                        Project description
+                      </p>
 
-                  <div className="mt-4 border-t border-[#302044] pt-3">
-                    <p className="break-all text-xs text-[#777]">
-                      Reference: {project.submissionId}
-                    </p>
-                  </div>
+                      <p className="mt-2 whitespace-pre-wrap text-sm text-[#C7CBD6]">
+                        {project.description}
+                      </p>
+                    </div>
+                  )}
 
-                  <button
-                    type="button"
-                    onClick={() =>
-                      navigate({
-                        to: "/admin/projects/$submissionId",
-                        params: {
-                          submissionId: project.submissionId,
-                        },
-                      })
-                    }
-                    className="mt-4 rounded-lg bg-[#8B2CFF] px-4 py-2 text-sm font-medium text-white hover:bg-[#B45CFF]"
+                  <a
+                    href={`/admin/projects/${encodeURIComponent(
+                      project.submissionId,
+                    )}`}
+                    className="mt-5 inline-flex rounded-lg bg-[#8B2CFF] px-5 py-3 text-sm font-semibold text-white hover:bg-[#B45CFF]"
                   >
-                    View Project Details →
-                  </button>
+                    View Project Details
+                  </a>
                 </article>
               ))}
             </div>
           )}
         </section>
 
-        <h3 className="mb-4 mt-10 text-lg font-semibold">
-          Administration modules
-        </h3>
+        <section className="mt-10">
+          <div className="mb-5">
+            <p className="text-sm text-[#B45CFF]">
+              Administration tools
+            </p>
 
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <section className="rounded-xl border border-[#302044] bg-[#151522] p-5">
-            <h4 className="font-semibold">Evidence Review</h4>
+            <h3 className="mt-1 text-xl font-bold">
+              Admin Modules
+            </h3>
 
             <p className="mt-2 text-sm text-[#8E91A3]">
-              Examine submitted evidence, record moderation decisions
-              and verify accepted evidence.
+              Access ORACLE's review and moderation tools.
             </p>
+          </div>
 
-            <p className="mt-4 text-xs text-[#16C784]">
-              Connected
-            </p>
+          <div className="grid gap-5 md:grid-cols-2">
+            <article className="rounded-xl border border-[#302044] bg-[#151522] p-5">
+              <div className="flex items-center justify-between gap-3">
+                <h4 className="font-semibold">
+                  Evidence Review
+                </h4>
 
-            <button
-              type="button"
-              onClick={() => navigate({ to: "/admin/evidence" })}
-              className="mt-4 rounded-lg bg-[#8B2CFF] px-4 py-2 text-sm font-medium text-white hover:bg-[#B45CFF]"
-            >
-              Open Evidence Review →
-            </button>
-          </section>
+                <span className="rounded-full border border-[#16C784]/40 px-3 py-1 text-xs text-[#16C784]">
+                  Connected
+                </span>
+              </div>
 
-          <section className="rounded-xl border border-[#302044] bg-[#151522] p-5">
-            <h4 className="font-semibold">Reviewer Management</h4>
+              <p className="mt-3 text-sm text-[#8E91A3]">
+                Review submitted evidence, moderate reports, and manage
+                evidence verification.
+              </p>
 
-            <p className="mt-2 text-sm text-[#8E91A3]">
-              Manage authorized reviewers and their responsibilities.
-            </p>
+              <button
+                type="button"
+                onClick={() =>
+                  void navigate({ to: "/admin/evidence" })
+                }
+                className="mt-5 rounded-lg bg-[#8B2CFF] px-5 py-3 text-sm font-semibold text-white hover:bg-[#B45CFF]"
+              >
+                Open Evidence Review
+              </button>
+            </article>
 
-            <p className="mt-4 text-xs text-[#B45CFF]">
-              Not connected yet
-            </p>
-          </section>
-        </div>
+            <article className="rounded-xl border border-[#302044] bg-[#151522] p-5">
+              <div className="flex items-center justify-between gap-3">
+                <h4 className="font-semibold">
+                  Reviewer Management
+                </h4>
+
+                <span className="rounded-full border border-[#302044] px-3 py-1 text-xs text-[#8E91A3]">
+                  Not connected yet
+                </span>
+              </div>
+
+              <p className="mt-3 text-sm text-[#8E91A3]">
+                Reviewer assignment and reviewer performance management
+                will be connected here.
+              </p>
+            </article>
+          </div>
+        </section>
       </div>
     </main>
   );
