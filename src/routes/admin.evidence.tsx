@@ -91,10 +91,10 @@ function EvidenceReviewPage() {
           setIdToken(token);
 
           setProjects(
-            Array.isArray(result.projects)
-              ? (result.projects as Project[])
-              : []
-          );
+  Array.isArray(result.submissions)
+    ? (result.submissions as Project[])
+    : []
+);
         }
       } catch (err) {
         if (active) {
