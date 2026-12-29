@@ -685,8 +685,7 @@ function AdminDashboard() {
             </div>
           )}
         </section>
-
-        <h3 className="mb-4 mt-10 text-lg font-semibold">
+  <h3 className="mb-4 mt-10 text-lg font-semibold">
           Administration modules
         </h3>
 
@@ -700,6 +699,7 @@ function AdminDashboard() {
               className="rounded-xl border border-[#302044] bg-[#151522] p-5"
             >
               <h4 className="font-semibold">{title}</h4>
+      
               <p className="mt-2 text-sm text-[#8E91A3]">
                 {description}
               </p>
