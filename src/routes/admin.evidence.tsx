@@ -5,7 +5,11 @@ import { onAuthStateChanged, signOut } from "firebase/auth";
 import { auth } from "../lib/firebase";
 import { verifyAdminIdentity } from "../lib/admin-auth.functions";
 import { listProjectSubmissions } from "../lib/project-management.functions";
-import { listProjectEvidence } from "../lib/evidence-management.functions";
+import {
+  listProjectEvidence,
+  moderateEvidence,
+  verifyEvidence,
+} from "../lib/evidence-management.functions";
 
 type Project = {
   submissionId: string;
@@ -26,12 +30,20 @@ type Evidence = {
   sourceUrl: string | null;
   submittedBy: string | null;
   collectedAt: string | null;
+  createdAt?: string | null;
   verificationStatus: string;
   reviewStatus: string;
+  reviewedBy?: string | null;
+  reviewedAt?: string | null;
+  reviewReason?: string | null;
   verifiedBy: string | null;
   verifiedAt: string | null;
+  verificationReason?: string | null;
   notes: string | null;
+  updatedAt?: string | null;
 };
+
+type Decision = "accepted" | "rejected" | "disputed";
 
 export const Route = createFileRoute("/admin/evidence")({
   component: EvidenceReviewPage,
@@ -53,11 +65,14 @@ function EvidenceReviewPage() {
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
   const [idToken, setIdToken] = useState("");
+  const [role, setRole] = useState("");
   const [projects, setProjects] = useState<Project[]>([]);
   const [selectedProject, setSelectedProject] = useState("");
   const [evidence, setEvidence] = useState<Evidence[]>([]);
   const [evidenceLoading, setEvidenceLoading] = useState(false);
+  const [actionLoading, setActionLoading] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -79,6 +94,9 @@ function EvidenceReviewPage() {
           throw new Error("Administrator authentication failed.");
         }
 
+        const identityRole =
+          (identity as { role?: string }).role || "";
+
         const result = await listProjectSubmissions({
           data: { idToken: token },
         });
@@ -89,12 +107,13 @@ function EvidenceReviewPage() {
 
         if (active) {
           setIdToken(token);
+          setRole(identityRole);
 
           setProjects(
-  Array.isArray(result.submissions)
-    ? (result.submissions as Project[])
-    : []
-);
+            Array.isArray(result.submissions)
+              ? (result.submissions as Project[])
+              : []
+          );
         }
       } catch (err) {
         if (active) {
@@ -121,6 +140,7 @@ function EvidenceReviewPage() {
     setSelectedProject(projectId);
     setEvidence([]);
     setError("");
+    setNotice("");
 
     if (!projectId || !idToken) return;
 
@@ -151,6 +171,114 @@ function EvidenceReviewPage() {
     }
   }
 
+  async function handleModeration(
+    item: Evidence,
+    decision: Decision
+  ) {
+    if (actionLoading) return;
+
+    let reason = "";
+
+    if (decision !== "accepted") {
+      const enteredReason = window.prompt(
+        `Enter the reason for ${decision} this evidence:`
+      );
+
+      if (enteredReason === null) return;
+
+      reason = enteredReason.trim();
+
+      if (!reason) {
+        setError("A reason is required for this decision.");
+        return;
+      }
+    } else {
+      const enteredReason = window.prompt(
+        "Optional: Enter a reason for accepting this evidence."
+      );
+
+      if (enteredReason === null) return;
+
+      reason = enteredReason.trim();
+    }
+
+    setActionLoading(item.id);
+    setError("");
+    setNotice("");
+
+    try {
+      const result = await moderateEvidence({
+        data: {
+          idToken,
+          evidenceId: item.id,
+          decision,
+          reason,
+        },
+      });
+
+      if (!result.ok) {
+        throw new Error("Moderation action failed.");
+      }
+
+      await loadEvidence(selectedProject);
+
+      setNotice(`Evidence successfully ${decision}.`);
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Unable to complete moderation."
+      );
+    } finally {
+      setActionLoading("");
+    }
+  }
+
+  async function handleVerification(item: Evidence) {
+    if (actionLoading) return;
+
+    const reason = window.prompt(
+      "Explain why this evidence has been verified:"
+    );
+
+    if (reason === null) return;
+
+    if (!reason.trim()) {
+      setError("A verification reason is required.");
+      return;
+    }
+
+    setActionLoading(item.id);
+    setError("");
+    setNotice("");
+
+    try {
+      const result = await verifyEvidence({
+        data: {
+          idToken,
+          evidenceId: item.id,
+          reason: reason.trim(),
+        },
+      });
+
+      if (!result.ok) {
+        throw new Error("Evidence verification failed.");
+      }
+
+      await loadEvidence(selectedProject);
+
+      setNotice("Evidence successfully verified.");
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Unable to verify evidence."
+      );
+    } finally {
+      setActionLoading("");
+    }
+  }
+
   async function handleLogout() {
     await signOut(auth);
     await navigate({ to: "/admin/login" });
@@ -171,7 +299,7 @@ function EvidenceReviewPage() {
           <div>
             <h1 className="text-2xl font-bold">Evidence Review</h1>
             <p className="mt-2 text-sm text-[#C7CBD6]">
-              Inspect evidence submitted for ORACLE projects.
+              Inspect, moderate and verify evidence submitted for ORACLE projects.
             </p>
           </div>
 
@@ -195,6 +323,12 @@ function EvidenceReviewPage() {
         {error && (
           <div className="mb-6 rounded-lg border border-red-500/40 bg-red-500/10 p-4 text-sm text-red-300">
             {error}
+          </div>
+        )}
+
+        {notice && (
+          <div className="mb-6 rounded-lg border border-green-500/40 bg-green-500/10 p-4 text-sm text-green-300">
+            {notice}
           </div>
         )}
 
@@ -260,7 +394,7 @@ function EvidenceReviewPage() {
                         </p>
                       </div>
 
-                      <span className="rounded-full border border-[#302044] px-3 py-1 text-xs">
+                      <span className="h-fit rounded-full border border-[#302044] px-3 py-1 text-xs">
                         {item.reviewStatus}
                       </span>
                     </div>
@@ -298,6 +432,84 @@ function EvidenceReviewPage() {
                         Notes: {item.notes}
                       </p>
                     )}
+
+                    {item.reviewedBy && (
+                      <div className="mt-4 rounded-lg bg-[#080810] p-3 text-sm">
+                        <p>Reviewed by: {item.reviewedBy}</p>
+                        <p>
+                          Review date:{" "}
+                          {item.reviewedAt
+                            ? new Date(item.reviewedAt).toLocaleString()
+                            : "Not available"}
+                        </p>
+                        {item.reviewReason && (
+                          <p className="mt-2">
+                            Review reason: {item.reviewReason}
+                          </p>
+                        )}
+                      </div>
+                    )}
+
+                    {item.verifiedBy && (
+                      <div className="mt-3 rounded-lg bg-[#080810] p-3 text-sm">
+                        <p>Verified by: {item.verifiedBy}</p>
+                        <p>
+                          Verification date:{" "}
+                          {item.verifiedAt
+                            ? new Date(item.verifiedAt).toLocaleString()
+                            : "Not available"}
+                        </p>
+                        {item.verificationReason && (
+                          <p className="mt-2">
+                            Verification reason: {item.verificationReason}
+                          </p>
+                        )}
+                      </div>
+                    )}
+
+                    {item.reviewStatus === "pending" && (
+                      <div className="mt-5 flex flex-wrap gap-3">
+                        <button
+                          disabled={!!actionLoading}
+                          onClick={() => handleModeration(item, "accepted")}
+                          className="rounded-lg bg-green-600 px-4 py-2 text-sm font-semibold disabled:opacity-50"
+                        >
+                          {actionLoading === item.id ? "Processing..." : "Accept"}
+                        </button>
+
+                        <button
+                          disabled={!!actionLoading}
+                          onClick={() => handleModeration(item, "rejected")}
+                          className="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold disabled:opacity-50"
+                        >
+                          Reject
+                        </button>
+
+                        <button
+                          disabled={!!actionLoading}
+                          onClick={() => handleModeration(item, "disputed")}
+                          className="rounded-lg border border-yellow-500 px-4 py-2 text-sm font-semibold text-yellow-400 disabled:opacity-50"
+                        >
+                          Dispute
+                        </button>
+                      </div>
+                    )}
+
+                    {item.reviewStatus === "accepted" &&
+                      item.verificationStatus !== "verified" &&
+                      role !== "evidence_moderator" && (
+                        <div className="mt-5">
+                          <button
+                            disabled={!!actionLoading}
+                            onClick={() => handleVerification(item)}
+                            className="rounded-lg bg-[#8B2CFF] px-4 py-2 text-sm font-semibold disabled:opacity-50"
+                          >
+                            {actionLoading === item.id
+                              ? "Processing..."
+                              : "Verify Evidence"}
+                          </button>
+                        </div>
+                      )}
 
                     <p className="mt-4 text-xs text-[#8F8F9F]">
                       Evidence ID: {item.id}
