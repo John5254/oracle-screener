@@ -11,12 +11,17 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AboutRouteImport } from './routes/about'
+import { Route as EvidenceReviewRouteImport } from './routes/evidence-review'
 import { Route as EvidenceSubmitRouteImport } from './routes/evidence-submit'
 import { Route as ExplorerRouteImport } from './routes/explorer'
 import { Route as IntelligenceRouteImport } from './routes/intelligence'
 import { Route as ProjectsRouteImport } from './routes/projects'
 import { Route as ScreenerRouteImport } from './routes/screener'
 import { Route as SubmitRouteImport } from './routes/submit'
+import { Route as AdminIndexRouteImport } from './routes/admin.index'
+import { Route as AdminEvidenceRouteImport } from './routes/admin.evidence'
+import { Route as AdminLoginRouteImport } from './routes/admin.login'
+import { Route as AdminProjectsSubmissionIdRouteImport } from './routes/admin.projects.$submissionId'
 import { Route as TokenChainAddressRouteImport } from './routes/token.$chain.$address'
 
 const IndexRoute = IndexRouteImport.update({
@@ -27,6 +32,11 @@ const IndexRoute = IndexRouteImport.update({
 const AboutRoute = AboutRouteImport.update({
   id: '/about',
   path: '/about',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EvidenceReviewRoute = EvidenceReviewRouteImport.update({
+  id: '/evidence-review',
+  path: '/evidence-review',
   getParentRoute: () => rootRouteImport,
 } as any)
 const EvidenceSubmitRoute = EvidenceSubmitRouteImport.update({
@@ -59,6 +69,27 @@ const SubmitRoute = SubmitRouteImport.update({
   path: '/submit',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminIndexRoute = AdminIndexRouteImport.update({
+  id: '/admin/',
+  path: '/admin/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminEvidenceRoute = AdminEvidenceRouteImport.update({
+  id: '/admin/evidence',
+  path: '/admin/evidence',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminLoginRoute = AdminLoginRouteImport.update({
+  id: '/admin/login',
+  path: '/admin/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminProjectsSubmissionIdRoute =
+  AdminProjectsSubmissionIdRouteImport.update({
+    id: '/admin/projects/$submissionId',
+    path: '/admin/projects/$submissionId',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const TokenChainAddressRoute = TokenChainAddressRouteImport.update({
   id: '/token/$chain/$address',
   path: '/token/$chain/$address',
@@ -68,35 +99,50 @@ const TokenChainAddressRoute = TokenChainAddressRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
+  '/evidence-review': typeof EvidenceReviewRoute
   '/evidence-submit': typeof EvidenceSubmitRoute
   '/explorer': typeof ExplorerRoute
   '/intelligence': typeof IntelligenceRoute
   '/projects': typeof ProjectsRoute
   '/screener': typeof ScreenerRoute
   '/submit': typeof SubmitRoute
+  '/admin/evidence': typeof AdminEvidenceRoute
+  '/admin/login': typeof AdminLoginRoute
+  '/admin/': typeof AdminIndexRoute
+  '/admin/projects/$submissionId': typeof AdminProjectsSubmissionIdRoute
   '/token/$chain/$address': typeof TokenChainAddressRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
+  '/evidence-review': typeof EvidenceReviewRoute
   '/evidence-submit': typeof EvidenceSubmitRoute
   '/explorer': typeof ExplorerRoute
   '/intelligence': typeof IntelligenceRoute
   '/projects': typeof ProjectsRoute
   '/screener': typeof ScreenerRoute
   '/submit': typeof SubmitRoute
+  '/admin/evidence': typeof AdminEvidenceRoute
+  '/admin/login': typeof AdminLoginRoute
+  '/admin': typeof AdminIndexRoute
+  '/admin/projects/$submissionId': typeof AdminProjectsSubmissionIdRoute
   '/token/$chain/$address': typeof TokenChainAddressRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
+  '/evidence-review': typeof EvidenceReviewRoute
   '/evidence-submit': typeof EvidenceSubmitRoute
   '/explorer': typeof ExplorerRoute
   '/intelligence': typeof IntelligenceRoute
   '/projects': typeof ProjectsRoute
   '/screener': typeof ScreenerRoute
   '/submit': typeof SubmitRoute
+  '/admin/evidence': typeof AdminEvidenceRoute
+  '/admin/login': typeof AdminLoginRoute
+  '/admin/': typeof AdminIndexRoute
+  '/admin/projects/$submissionId': typeof AdminProjectsSubmissionIdRoute
   '/token/$chain/$address': typeof TokenChainAddressRoute
 }
 export interface FileRouteTypes {
@@ -104,46 +150,66 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/about'
+    | '/evidence-review'
     | '/evidence-submit'
     | '/explorer'
     | '/intelligence'
     | '/projects'
     | '/screener'
     | '/submit'
+    | '/admin/evidence'
+    | '/admin/login'
+    | '/admin/'
+    | '/admin/projects/$submissionId'
     | '/token/$chain/$address'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/about'
+    | '/evidence-review'
     | '/evidence-submit'
     | '/explorer'
     | '/intelligence'
     | '/projects'
     | '/screener'
     | '/submit'
+    | '/admin/evidence'
+    | '/admin/login'
+    | '/admin'
+    | '/admin/projects/$submissionId'
     | '/token/$chain/$address'
   id:
     | '__root__'
     | '/'
     | '/about'
+    | '/evidence-review'
     | '/evidence-submit'
     | '/explorer'
     | '/intelligence'
     | '/projects'
     | '/screener'
     | '/submit'
+    | '/admin/evidence'
+    | '/admin/login'
+    | '/admin/'
+    | '/admin/projects/$submissionId'
     | '/token/$chain/$address'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AboutRoute: typeof AboutRoute
+  EvidenceReviewRoute: typeof EvidenceReviewRoute
   EvidenceSubmitRoute: typeof EvidenceSubmitRoute
   ExplorerRoute: typeof ExplorerRoute
   IntelligenceRoute: typeof IntelligenceRoute
   ProjectsRoute: typeof ProjectsRoute
   ScreenerRoute: typeof ScreenerRoute
   SubmitRoute: typeof SubmitRoute
+  AdminEvidenceRoute: typeof AdminEvidenceRoute
+  AdminLoginRoute: typeof AdminLoginRoute
+  AdminIndexRoute: typeof AdminIndexRoute
+  AdminProjectsSubmissionIdRoute: typeof AdminProjectsSubmissionIdRoute
   TokenChainAddressRoute: typeof TokenChainAddressRoute
 }
 
@@ -161,6 +227,13 @@ declare module '@tanstack/react-router' {
       path: '/about'
       fullPath: '/about'
       preLoaderRoute: typeof AboutRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/evidence-review': {
+      id: '/evidence-review'
+      path: '/evidence-review'
+      fullPath: '/evidence-review'
+      preLoaderRoute: typeof EvidenceReviewRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/evidence-submit': {
@@ -205,6 +278,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SubmitRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin/': {
+      id: '/admin/'
+      path: '/admin'
+      fullPath: '/admin/'
+      preLoaderRoute: typeof AdminIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin/evidence': {
+      id: '/admin/evidence'
+      path: '/admin/evidence'
+      fullPath: '/admin/evidence'
+      preLoaderRoute: typeof AdminEvidenceRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin/login': {
+      id: '/admin/login'
+      path: '/admin/login'
+      fullPath: '/admin/login'
+      preLoaderRoute: typeof AdminLoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin/projects/$submissionId': {
+      id: '/admin/projects/$submissionId'
+      path: '/admin/projects/$submissionId'
+      fullPath: '/admin/projects/$submissionId'
+      preLoaderRoute: typeof AdminProjectsSubmissionIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/token/$chain/$address': {
       id: '/token/$chain/$address'
       path: '/token/$chain/$address'
@@ -218,12 +319,17 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AboutRoute: AboutRoute,
+  EvidenceReviewRoute: EvidenceReviewRoute,
   EvidenceSubmitRoute: EvidenceSubmitRoute,
   ExplorerRoute: ExplorerRoute,
   IntelligenceRoute: IntelligenceRoute,
   ProjectsRoute: ProjectsRoute,
   ScreenerRoute: ScreenerRoute,
   SubmitRoute: SubmitRoute,
+  AdminEvidenceRoute: AdminEvidenceRoute,
+  AdminLoginRoute: AdminLoginRoute,
+  AdminIndexRoute: AdminIndexRoute,
+  AdminProjectsSubmissionIdRoute: AdminProjectsSubmissionIdRoute,
   TokenChainAddressRoute: TokenChainAddressRoute,
 }
 export const routeTree = rootRouteImport
